@@ -88,7 +88,11 @@ OPAL95 high-R shift: no empty cell of the stencil's X tables read          2.10E
 OPAL95 high-R shift (rows end at different log R): derivatives             1.16E-07  ok
 OPAL95 high-R shift: log kappa within 0.05 of its neighbours'              2.06E-02  ok
 OPAL95 past a row's last log R (extrapolated): derivatives                 4.32E-08  ok
+ WARNING: kap_init: more than one interior opacity family is selected (OPAL 1995, OPAL 1992); the first, OPAL 1995, is used, and the others are neither loaded nor used
+precedence: two interior families selected: kap_init warns                 0.00E+00  ok
 precedence: OPAL95 with OPAL92 also selected is OPAL95 alone               0.00E+00  ok
+ WARNING: kap_init: more than one molecular opacity family is selected (Alexander 2006, Alexander 1994); the first, Alexander 2006, is used, and the others are neither loaded nor used
+precedence: two molecular families selected: kap_init warns                0.00E+00  ok
 precedence: Alexander 2006 with 1994 also selected is 2006's               0.00E+00  ok
 no molecular family: OPAL95 exact at a node below log T 4.1                6.66E-16  ok
 Potekhin mixture: 1/K = sum x_i/K_i(rho_i), electron fractions             6.66E-16  ok

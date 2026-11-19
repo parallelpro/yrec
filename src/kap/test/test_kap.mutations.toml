@@ -477,6 +477,20 @@ new = '''      families(2) = alex06_source(settings)
       families(1) = alex94_source(settings)'''
 
 [[mutation]]
+id = 'two-families-warning'
+check = 'precedence: two interior families selected: kap_init warns'
+file = 'kap/kap_lib.f90'
+old = '''      if (count(families%selected) < 2) return'''
+new = '''      if (count(families%selected) < 3) return'''
+
+[[mutation]]
+id = 'two-molecular-families-warning'
+check = 'precedence: two molecular families selected: kap_init warns'
+file = 'kap/kap_lib.f90'
+old = '''      call warn_passed_over_families(molecular_families(settings), 'molecular')'''
+new = '''      continue'''
+
+[[mutation]]
 id = 'opal95-header'
 check = "kap_init refuses an OPAL95 table at another X than its slot's"
 file = 'kap/opal95/opal95_reader.f90'

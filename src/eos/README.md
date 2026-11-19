@@ -97,7 +97,7 @@ With `use_numerical_derivatives` the second derivatives are centred differences 
 
 **Configuration.** `eos_settings_t` holds the MHD switch, the OPAL vintage (`opal_vintage_none`, `_1995`, `_2001`, `_2006`), the SCV switch, numerical derivatives, diffusion of Z, the Debye-Hückel correction and its degeneracy range, and the Saha cutoff. Its defaults are the controls' (test_eos.py checks them against `defaults/physics.defaults`), so a star-free caller sets only what it changes.
 
-`eos_table_paths_t` holds the tables' paths. The star layer fills both from the controls in `setup/eos_settings_builder.f90`. The OPAL vintage and its path are derived controls (`io/derived_controls.f90`'s `select_eos_and_opacity_tables`, from the three buffer switches `use_opal95_eos`, `use_opal2001_eos`, `use_opal2006_eos` and their paths; the newest selected wins, with a warning).
+`eos_table_paths_t` holds the tables' paths. The star layer fills both from the controls in `setup/eos_settings_builder.f90`. The OPAL vintage and its path are derived controls (`io/derived_controls.f90`'s `select_opal_eos`, from the three buffer switches `use_opal95_eos`, `use_opal2001_eos`, `use_opal2006_eos` and their paths; the newest selected wins, with a warning).
 
 **State** that outlives a call, and who sets it:
 
@@ -163,7 +163,7 @@ Nothing else changes: `blend_eos`, `eos_get` and `eos_init` loop over the list.
 1. `eos/eos_configuration.f90`: `opal_vintage_<year>`, the next number.
 2. `eos/opal_eos_tables.f90`: the table's size (`n_eos<yy>_nr`, `_nt`; `n_eos_nr_max`/`_nt_max` if it is larger), its grids (X, the lowest T6 row per density column, the highest density column per T6 row), `n_opal_vintages` and `iv_opal<yy>`, its row of `opal_layout` (every field, `eos_name` too, which its messages start with), and the upper bound of `opal_tables`.
 3. `eos/opal/opal_eos.f90` and `eos/opal/opal_table_reader.f90`: nothing (the `report_*` procedures write each message once, after the row's `eos_name`).
-4. `io/derived_controls.f90`: the vintage's branch in `select_eos_and_opacity_tables` (the newest selected wins; it sets `opal_eos_vintage` and `opal_eos_table_path`, which the builder already copies), and its switch in the check for more than one vintage.
+4. `io/derived_controls.f90`: the vintage's branch in `select_opal_eos` (the newest selected wins; it sets `opal_eos_vintage` and `opal_eos_table_path`, which the builder already copies), and its switch in the check for more than one vintage.
 5. Its switch and its path are buffer controls that only that read uses: their rows in `defaults/controls_registry.tsv` have home `buffer`, used `read` and the `settings` cell blank, as `use_opal2006_eos` and `opal2006_eos_table_path` do (io/README.md §5, "Add a control", step 2), declared in `io/controls_buffer.f90`, then the generators. `setup/eos_settings_builder.f90` needs no edit.
 6. `eos/test/test_eos.f90`: a configuration in `check_configurations` and `check_derivatives` with its table, the edge-ramp continuity for it, the reader on a truncated copy; regenerate the pin.
 7. This README: §1, §2.1, §4.

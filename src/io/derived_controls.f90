@@ -2,7 +2,8 @@
 ! derived_controls
 !----------------------------------------------------------------------
 ! The controls computed from the ones read: the light-element rate
-! scales, one OPAL EOS and one low-temperature opacity source, a new
+! scales, one OPAL EOS (the opacity families are kap's to choose:
+! kap/opacity_families.f90), a new
 ! envelope triangle at every model of a rotating run, the starting
 ! model's mixture changes, the switches that the settling options imply
 ! and the envelope's storage temperature; and it writes the run log's
@@ -36,8 +37,7 @@ module derived_controls
            scale_be9_rate3, scale_li6_rate, scale_li7_rate, &
            target_carbon_cno_fraction, target_metal_fraction, &
            target_nitrogen_cno_fraction, target_oxygen_cno_fraction, &
-           use_alex06_tables, use_alex95_tables, use_diffusion_z, &
-           use_kurucz90_tables, use_new_diffusion_routines, use_opal2001_eos, &
+           use_diffusion_z, use_new_diffusion_routines, use_opal2001_eos, &
            use_opal2006_eos, use_opal95_eos, use_pure_z_table, use_thoul_diffusion, &
            use_thoul_fit, value_relative_to_h
       use atm_lib, only: atm_choice_is_known, atm_choice_name
@@ -91,7 +91,7 @@ contains
 ! check_controls has rejected the controls the run cannot use.)
 subroutine derive_controls
       call derive_rate_scales
-      call select_eos_and_opacity_tables
+      call select_opal_eos
       envelope_store_log_temperature = 0.5d0*(rezone_env_logt0 + rezone_env_logt1)
       if (rotation_active) call derive_rotation_controls
       if (rescale_species_active) call find_rescaled_species
@@ -116,14 +116,12 @@ subroutine derive_rate_scales
 end subroutine derive_rate_scales
 
 ! ---------------------------------------------------------------
-! One OPAL EOS vintage and one family of molecular opacity tables. The
-! newest OPAL EOS requested wins: opal_eos_vintage and its table path,
-! opal_eos_table_path, which the eos settings builder copies. Of the
-! molecular tables, Alexander 2006 wins over Alexander 1994/95, which wins
-! over Kurucz 1990: the losers are switched off (kap reads one family, and
-! rebuilds the Alexander 1994/95 surface table whenever that switch is on).
-! Selecting more than one of either is a warning.
-subroutine select_eos_and_opacity_tables
+! One OPAL EOS vintage. The newest OPAL EOS requested wins:
+! opal_eos_vintage and its table path, opal_eos_table_path, which the eos
+! settings builder copies. Selecting more than one is a warning. (Of the
+! opacity tables, kap uses the first selected family of each role, in
+! its precedence lists, and warns when a role has more than one.)
+subroutine select_opal_eos
       character(len=message_length) :: line
 
       if (count([use_opal95_eos, use_opal2001_eos, use_opal2006_eos]) > 1) then
@@ -144,18 +142,7 @@ subroutine select_eos_and_opacity_tables
          opal_eos_vintage = opal_vintage_1995
          opal_eos_table_path = opal95_eos_table_path
       end if
-      if (count([use_alex06_tables, use_alex95_tables, use_kurucz90_tables]) > 1) then
-         write(line,'(a,3l2,a)') 'use_alex06_tables, use_alex95_tables, use_kurucz90_tables =', &
-              use_alex06_tables, use_alex95_tables, use_kurucz90_tables, &
-              ': more than one molecular opacity family; the first is used'
-         call report_warning(line)
-      end if
-      if (use_alex06_tables) then
-         use_alex95_tables = .false.
-         use_kurucz90_tables = .false.
-      end if
-      if (use_alex95_tables) use_kurucz90_tables = .false.
-end subroutine select_eos_and_opacity_tables
+end subroutine select_opal_eos
 
 ! ---------------------------------------------------------------
 ! A rotating run computes a new envelope-fit triangle at every model,

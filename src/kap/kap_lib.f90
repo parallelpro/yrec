@@ -30,7 +30,7 @@ module kap_lib
       use, intrinsic :: iso_fortran_env, only: dp => real64
       use opacity_tables, only: kap_settings_t, kap_table_paths_t, opacity_table_state
       use opacity_source, only: kap_point, kap_result, kap_source
-      use opacity_families, only: select_families
+      use opacity_families, only: interior_families, molecular_families, select_families
       use opacity_blending, only: blend_results_in_z, ramp_to_molecular, &
            hubbard_lampe_applies, hubbard_lampe_opacity, add_conduction
       use kap_messages, only: kap_report, message_length, unwritten_line
@@ -287,6 +287,8 @@ end subroutine report_reason
 ! table, the interior family's, the pure-Z table and the molecular
 ! family's. A setting that cannot work, or a table that cannot be read
 ! or built, returns ierr = 1 with its message reported (kap_messages).
+! A role (interior or molecular) with more than one family selected is a
+! warning: the first of its precedence list is used.
 subroutine kap_init(settings, paths, envelope_hydrogen_fraction, &
      envelope_metal_fraction, ierr)
       type(kap_settings_t), intent(in) :: settings
@@ -297,6 +299,8 @@ subroutine kap_init(settings, paths, envelope_hydrogen_fraction, &
 
       call check_kap_settings(settings, ierr)
       if (ierr /= 0) return
+      call warn_passed_over_families(interior_families(settings), 'interior')
+      call warn_passed_over_families(molecular_families(settings), 'molecular')
       call set_kap_settings(settings)
       tables = initial_tables
       tables%envelope_metal_fraction = envelope_metal_fraction
@@ -322,6 +326,34 @@ subroutine load_family(family, ierr)
 end subroutine load_family
 
 end subroutine kap_init
+
+! ---------------------------------------------------------------
+! One warning when more than one of a role's families (in precedence
+! order) is selected: the first is used, the others are neither loaded
+! nor used.
+subroutine warn_passed_over_families(families, role)
+      type(kap_source), intent(in) :: families(:)
+      character(len=*), intent(in) :: role
+      character(len=message_length) :: lines(1), names
+      integer :: k, first
+      if (count(families%selected) < 2) return
+      names = ''
+      first = 0
+      do k = 1, size(families)
+         if (.not. families(k)%selected) cycle
+         if (first == 0) then
+            first = k
+            names = trim(families(k)%name)
+         else
+            names = trim(names)//', '//trim(families(k)%name)
+         end if
+      end do
+      lines = unwritten_line
+      lines(1) = ' WARNING: kap_init: more than one '//role//' opacity family is selected (' &
+           //trim(names)//'); the first, '//trim(families(first)%name) &
+           //', is used, and the others are neither loaded nor used'
+      call kap_report(lines)
+end subroutine warn_passed_over_families
 
 !----------------------------------------------------------------------
 ! set_kap_settings
