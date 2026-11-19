@@ -142,23 +142,29 @@ docs/PHYSICS_VALIDATION.md, docs/bug_sweep.md M399), the surface Z/X within
 1% of 0.02292, and for the rotating ones the solar equatorial rotation
 period, 25.4 d, and a surface Li7 2.3 dex below the meteoritic value,
 both within 1%. The deck's parameters are that calibration's, so the
-repository holds everything needed.
+repository holds everything needed. Its mixing efficiency, X, Z and
+mixing length were calibrated again on the current code in round 3C
+(2026-11-19); the numbers below are that deck's.
 
 | | Paper | This run | |
 |---|---|---|---|
-| Rotation period at 4.568 Gyr | 25.4 d, 1% | 25.412 d (+0.05%) | reproduced |
-| L/Lsun - 1, R/Rsun - 1 | 1e-4 | +7.0e-5, +3.8e-5 | reproduced, in the deck's units |
-| The same against the paper's printed Lsun and Rsun | 1e-4 | +3.3e-4, -1.1e-4 | **not reproduced** (V13: the paper's text or the decks' units) |
-| Surface Z/X | 0.02292, 1% | 0.022917 (-0.01%) | reproduced |
-| Li7 depletion (initial over final surface Li7/H) | 2.3 dex, 1% | 2.086 dex (-0.21 dex) | **not reproduced** |
+| Rotation period at 4.568 Gyr | 25.4 d, 1% | 25.404 d (+0.015%) | reproduced |
+| L/Lsun - 1, R/Rsun - 1 | 1e-4 | +8.3e-5, +1.6e-5 | reproduced, in the deck's units |
+| The same against the paper's printed Lsun and Rsun | 1e-4 | +3.4e-4, -1.3e-4 | **not reproduced** (V13: the paper's text or the decks' units) |
+| Surface Z/X | 0.02292, 1% | 0.022914 (-0.03%) | reproduced |
+| Li7 depletion (initial over final surface Li7/H) | 2.3 dex, 1% | 2.289 dex (-0.011 dex) | reproduced (since round 3C; 2.086 dex before) |
 
-The lithium is an expected failure of the test (V9 in
+The lithium was an expected failure of the test (V9 in
 docs/PHYSICS_VALIDATION.md): the deck's mixing efficiency
 (`mixing_velocity_scale = 0.371`) was calibrated with the 2025 code,
 and the result-changing fixes since (docs/bug_sweep.md; the light
 elements' rates among them) moved the surface lithium, which is far
-more sensitive than the period. The deck needs its mixing recalibrated
-to stand for the paper's claim.
+more sensitive than the period: 2.086 dex. Round 3C (2026-11-19;
+docs/bug_sweep.md M364) calibrated it again by the paper's method
+(wrappers/solar_rot_calibrated.py's rules, with the code's own solar
+calibration step for X and the mixing length and Z to the surface Z/X):
+`mixing_velocity_scale` 0.449563, X 0.71240062, Z 0.01809104, mixing
+length 1.82386460, the wind's constant unchanged.
 
 No van Saders & Pinsonneault (2013) track was attempted: the
 repository's decks do not hold that paper's grid's parameters (its
@@ -172,10 +178,10 @@ dJ/dt = f_K K_M omega (min(omega tau_cz/tau_sun, omega_sat)/omega_sun)^2,
 K_M ~ R^3.1 M^-0.22 L^0.56 P_phot^0.44, with Matt et al. 2012's
 centrifugal term (ApJ 754, L26; the 2013 paper itself sets that term to 1)), with the deck's constants, and integrated by the
 trapezoidal rule over the models. From the end of disk locking
-(J_0 = 4.028e49 at 1.2 Myr) to the solar age the star loses 94.8% of
+(J_0 = 4.033e49 at 1.2 Myr) to the solar age the star loses 94.8% of
 J_0, and
 
-- |J - J_0 + int torque dt| stays below 4.9e-3 of J_0 (tolerance
+- |J - J_0 + int torque dt| stays below 4.8e-3 of J_0 (tolerance
   1.5e-2); it is +1.1 to +1.7% of the loss on the pre-main sequence,
   where the steps are long against the changes of tau_cz and P_phot
   that the code interpolates inside each step, and -0.5% afterwards;
@@ -192,7 +198,7 @@ falls as t^-0.677, not as Skumanich's t^-1/2. The law explains the
 difference: a solid body with the run's own moment of inertia, radius,
 luminosity, photospheric pressure and turnover time, started from the
 run's omega at 1 Gyr and integrated under the published law, falls as
-t^-0.689 (the test requires the two within 0.03). The torque at fixed
+t^-0.691 (the test requires the two within 0.03). The torque at fixed
 omega is 1.33 times larger at 4.568 Gyr than at 1 Gyr, because the
 Sun's radius and luminosity grow. With the structure frozen at 1 Gyr
 the same integration follows the law's analytic solution,

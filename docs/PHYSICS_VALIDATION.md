@@ -216,28 +216,29 @@ or a 1% error in mean density, not the 1e-5 changes of most fixes.
 ## 5. Rotation
 
 `test_validation_rotation.py`; docs/ROTATION_VALIDATION.md section 6
-has the account. On the testsuite's rotating solar deck:
+has the account. On the testsuite's rotating solar deck (as recalibrated in round 3C, 2026-11-19: M364):
 
 | Check | Measured | Tolerance |
 |---|---|---|
-| The paper's rotation period, 25.4 d at 4.568 Gyr | 25.412 d | 1% (the paper's) |
-| The paper's L, R (1e-4) and Z/X (1% of 0.02292), L and R in the deck's units (3.828e33 erg/s, 6.957e10 cm) | +7.0e-5, +3.8e-5, -0.01% | 2e-4, 1% |
-| The same L and R against the Lsun and Rsun the paper prints (3.827e33, 6.958e10) | +3.3e-4, -1.1e-4 | 1e-4: V13, expected failure |
-| The paper's Li7 depletion, 2.3 dex within 1% | 2.086 dex | V9, expected failure |
-| J(t) = J_0 - int torque dt, the torque from the published law and the history | 4.9e-3 of J_0 | 1.5e-2 |
+| The paper's rotation period, 25.4 d at 4.568 Gyr | 25.404 d | 1% (the paper's) |
+| The paper's L, R (1e-4) and Z/X (1% of 0.02292), L and R in the deck's units (3.828e33 erg/s, 6.957e10 cm) | +8.3e-5, +1.6e-5, -0.03% | 2e-4, 1% |
+| The same L and R against the Lsun and Rsun the paper prints (3.827e33, 6.958e10) | +3.4e-4, -1.3e-4 | 1e-4: V13, expected failure |
+| The paper's Li7 depletion, 2.3 dex within 1% | 2.289 dex (2.086 before round 3C's recalibration, V9) | 1% (the paper's) |
+| J(t) = J_0 - int torque dt, the torque from the published law and the history | 4.8e-3 of J_0 | 1.5e-2 |
 | Per step on the main sequence, J lost over torque dt | 0.9993 (median) | 3e-3 |
-| Spin-down exponent, 1 to 4.568 Gyr, against a solid body under the law | -0.677 against -0.689 | 0.03 |
+| Spin-down exponent, 1 to 4.568 Gyr, against a solid body under the law | -0.677 against -0.691 | 0.03 |
 | That body with frozen structure against the law's analytic solution | 1.5e-3 | 4e-3 |
-| omega(m) at five ages against the stored landmarks | reproduced | 1% (a pin by tolerance) |
+| omega(m) at five ages against the stored landmarks | reproduced (2.4e-3 at most after the recalibration; the landmarks are the 2026-11-17 deck's) | 1% (a pin by tolerance) |
 | Interior over surface rotation at the solar age | 1.04 to 1.06 (the Sun: about 0.96, section 9) | 0.85 to 1.15 |
 
 ## 6. Defects and surprises the tier found
 
 The tier changed no result; M367's descriptions were written in round
 3 (the column list's `delta_nu`, the pulse writers' and `pulse_format`'s
-note on G), and round 3B (2026-11-18) fixed the defects its row says,
-removing their expected failures; the measured numbers above are the
-tier's, from before those fixes. V-numbers are this
+note on G), and rounds 3B (2026-11-18) and 3C (2026-11-19) fixed the
+defects their rows say, removing their expected failures; the measured
+numbers above are the tier's, from before those fixes, except where a
+row or a section's heading names round 3C. V-numbers are this
 document's; M317 is docs/bug_sweep.md's, and so is the number in
 parentheses after each V: its entry in that file's section 21, which
 has the origin, the proposed fix and what the fix would move.
@@ -253,7 +254,7 @@ has the origin, the proposed fix and what the fix would move.
 | V6 (M363; fixed in round 3B, 2026-11-18: the files hold 30 points inside the innermost one, from the expansions about the centre, and its N^2 scales as r^2) | The pulse files' innermost point was at r = 0.0097 R (0.0043 R with `extend_core_inward`), so GYRE's g-mode periods depended on how it filled the centre | the mesh's inner fitting point, 1e-4 M; `stitched_model.f90` `add_centre_points` | GYRE's l = 1 period spacing 1510.4 s as written, 1546.8 s with the centre resolved (-2.4%); -1.2% with `extend_core_inward` (1509.2 s for 1526.8 s); p modes move by 0.002 uHz | gyre: `test_g_modes_do_not_depend_on_the_centre_fill` (passes since the fix) |
 | V7 (M367) | `delta_nu` is 5.1% above the radial large separation one observes | `observables.f90`: the integral stops at the photosphere | 142.68 against 135.77 uHz; 137.83 through the atmosphere. MESA's `delta_nu` has the same definition (141.89 for its model) | gyre: the band 1.03 to 1.07 |
 | V8 (M365) | YREC's OP opacity table is not MESA's `OP_gs98` | `input/opacity/atomic/op05/GS98.OP17` | equal at log T >= 7.0, 0.7 to 1.6% higher at log T = 6.2 to 6.8 at X = 0.7, Z = 0.02; 3.1% higher below the convection zone along the solar models; 0.0059 of the 0.0094 dex in log L against MESA | `sample_cases/solar_vs_MESA/README.md` |
-| V9 (M364) | The rotating solar deck no longer gives the paper's lithium | `testsuite/Test_solarGS98_difrotmixper18p4d1p0` (`mixing_velocity_scale = 0.371`) | 2.086 dex for the paper's 2.3 dex within 1% | rotation: `test_published_lithium_depletion` |
+| V9 (M364; fixed in round 3C, 2026-11-19: `mixing_velocity_scale` 0.371 -> 0.449563 with X, Z and the mixing length, calibrated by the paper's method) | The rotating solar deck no longer gave the paper's lithium | `testsuite/Test_solarGS98_difrotmixper18p4d1p0` (`mixing_velocity_scale = 0.371`) | 2.086 dex for the paper's 2.3 dex within 1% | rotation: `test_published_lithium_depletion` (passes since the fix: 2.289 dex) |
 | V10 (M366) | Two decks build the fixed-Z opacity table at a Z the model does not have | `opal95_single_table_z = 0.016232` with Z = 0.016492 (0.016493 since round 3C) in `Test_solar_noGS_norot` and `testsuite/Test_solarGS98_base` | none that matters: log L at 4.568 Gyr moves by 1.2e-6 dex between the two table Z (the benchmark deck, in scratch), so the table is at most a speed-up that never applies | measured in scratch |
 | V11 (M367) | The atmosphere's heights depart from hydrostatic equilibrium | plane-parallel gravity; the depth step dtau/<rho kappa> | up to 0.6% of a step (6e-6 R over the atmosphere) | contract: the atmosphere tolerance |
 | V12 (M367) | The GYRE text and GSM files carry no G, and YREC's is not GYRE's | `physical_constants.f90` (log G = -7.17571) | 2.7e-4 in G | section 2 |
