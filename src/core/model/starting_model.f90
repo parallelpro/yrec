@@ -27,8 +27,9 @@ module starting_model
       use envelope_integration, only: atm_get, envint_step_config, fixed_envint_step, &
            ambient_log10_teff
       use envelope_refit, only: append_envelope_points
-      use core_messages, only: core_log, core_report, core_terminal, &
+      use core_messages, only: core_log, core_report, log_new_interior_points, &
            message_length, unwritten_line
+      use run_messages, only: solver_diagnostics
       use run_files, only: starting_model_unit
       use model_files, only: model_file_header, read_model_format_tag, read_mod_model, &
            read_yrec7, read_model2
@@ -427,9 +428,9 @@ subroutine check_mixture_homogeneity(s, sm)
                   lines = unwritten_line
                   write(lines,592)i,j,fraction_diff
                   call core_report(lines)
-  592             format('SPECIES ',i3,' IN SHELL ',i5, &
-                       ' DIFFERS FROM CENTER BY ',e12.4, &
-                       ' MIX NOT MODIFIED IN EVOLVED MODEL')
+  592             format(' WARNING: starting model: species ',i0,' in shell ',i0, &
+                       ' differs from the centre by',es12.4, &
+                       '; the model is evolved, so its mixture is not changed')
                   sm%mixture_ok = .false.
                   exit homogeneity
                end if
@@ -743,8 +744,8 @@ subroutine move_fitting_point(s, sm, ierr)
       lines = unwritten_line
       write(lines,597)sm%old_log_fit_mass_fraction,s%log_fit_point_mass_fraction
       call core_log(lines)
-  597 format(5x,'***** NEW ENVELOPE MASS CALCULATED *****'/8x, &
-           'OLD SENV ',1pe22.13,'  NEW SENV',e22.13)
+  597 format(1x,'note: starting model: the fitting point moved from log(m/M) =', &
+           1pe22.13,' to',e22.13)
 end subroutine move_fitting_point
 
 
@@ -994,11 +995,11 @@ end subroutine integrate_envelope_to_new_fit
 ! ---------------------------------------------------------------
 ! Make the fresh envelope continuous with the interior and append its
 ! points inside the new fitting mass as shells; in rotating models they
-! take the old last shell's omega. Echoes the new points. Sets ierr on
-! failure.
+! take the old last shell's omega. The new points go to the run log
+! with the solver diagnostics. Sets ierr on failure.
 !   star reads: convective_flag, log_mass, log_total_mass, logP, logR,
-!     logRho, logT, luminosity_lsun, physics%rotation_active
-!   star writes: env_points, j_rot, nz, omega
+!     logRho, logT, luminosity_lsun, nz, physics%rotation_active
+!   star writes: env_points, j_rot, omega
 subroutine append_envelope_as_shells(s, sm, ierr)
       use math_lib
       type(star_info), intent(inout) :: s
@@ -1009,7 +1010,6 @@ subroutine append_envelope_as_shells(s, sm, ierr)
       real(dp) :: density_offset
       real(dp) :: temperature_offset
       real(dp) :: radius_offset
-      character(len=message_length), allocatable :: point_lines(:)
       character(len=message_length) :: lines(4)
 ! Stop if the envelope points would overflow the json-point arrays.
       if (s%nz+s%env_points%num_env_points >= json) then
@@ -1067,18 +1067,12 @@ subroutine append_envelope_as_shells(s, sm, ierr)
                  exp10((2.0d0*s%logR(j)))
          end do
       end if
-      lines = unwritten_line
-      write(lines,910)
-      call core_terminal(lines)
-  910 format(1x,'NEW INTERIOR POINTS FROM CHANGE IN ENVELOPE MASS'/ &
-           ' J,LOG RHO, LOG L, LOG P, LOG R, LOG M, LOG T, CONV T/F')
-      allocate(point_lines(s%nz-sm%old_last_shell+1))
-      point_lines = unwritten_line
-      write(point_lines,911)(j,s%logRho(j),s%luminosity_lsun(j),s%logP(j), &
-           s%logR(j),s%log_mass(j)-s%log_total_mass, &
-           s%logT(j),s%convective_flag(j), j = sm%old_last_shell,s%nz)
-      call core_terminal(point_lines)
-  911 format(i5,1p6e16.8,l2)
+! The new interior shells, to the run log with the solver diagnostics.
+      if (solver_diagnostics()) call log_new_interior_points(sm%old_last_shell, &
+           s%logRho(sm%old_last_shell:s%nz), s%luminosity_lsun(sm%old_last_shell:s%nz), &
+           s%logP(sm%old_last_shell:s%nz), s%logR(sm%old_last_shell:s%nz), &
+           s%log_mass(sm%old_last_shell:s%nz)-s%log_total_mass, &
+           s%logT(sm%old_last_shell:s%nz), s%convective_flag(sm%old_last_shell:s%nz))
 end subroutine append_envelope_as_shells
 
 

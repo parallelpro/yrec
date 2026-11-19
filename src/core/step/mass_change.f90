@@ -233,7 +233,7 @@ subroutine require_zone_below_surface(s, ierr)
       if (s%envelope_cz_bottom_index == s%nz) then
          lines = unwritten_line
          lines(1) = ' ERROR: mass change: the surface convection zone''s base is the' &
-              //' outermost shell, so there is no zone to take the mass change'
+              //' outermost shell, so there is no zone to take the mass change; run stopped'
          call core_report(lines)
          ierr = 1
       end if

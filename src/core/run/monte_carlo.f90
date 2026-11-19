@@ -30,7 +30,7 @@ module monte_carlo
       use, intrinsic :: iso_fortran_env, only: dp => real64
       use star_info_lib, only: i_h1, i_he4, i_metals, i_lum_grav, star_info
       use control_slots, only: i_target_x, i_target_z
-      use core_messages, only: core_report, core_terminal_values, &
+      use core_messages, only: core_log_values, core_report, core_terminal_values, &
            message_length, unwritten_line
       use run_files, only: mc_model_unit
       use model_files, only: write_mod_model
@@ -74,7 +74,8 @@ end function last_mc_run
 ! luminosity and age factors. Only the records up to last_mc_run (at
 ! most max_mc_runs) are read (MHP 3/96). A file that ends before them,
 ! or a record that does not read, is an error (ierr = 1, reported on the
-! terminal and in the run log; M115).
+! terminal and in the run log; M115). Each run's samples are echoed, run
+! number first, to the terminal and the run log.
 !   star reads: control%dynamics_file, physics%monte_carlo_active
 !   star writes: mc_samples
 subroutine setup_monte_carlo_runs(s, ierr)
@@ -106,6 +107,7 @@ subroutine setup_monte_carlo_runs(s, ierr)
          s%mc_samples%luminosity_factor(i) = samples(7)
          s%mc_samples%age_factor(i) = samples(8)
          call core_terminal_values(samples, int_value=i)
+         call core_log_values(samples, int_value=i)
       end do
 end subroutine setup_monte_carlo_runs
 

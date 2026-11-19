@@ -199,13 +199,15 @@ end subroutine advance_composition
 ! mixing flag (the composition step's). Settling switches itself off for
 ! the rest of the run card (star%settling_active) once the central X
 ! drops below physics%hydrogen_diffusion_floor; without a surface
-! convection zone it is skipped with a line in the run log. ierr is
+! convection zone it is skipped, with a warning in the run log at the
+! first such pass of the card (star%settling_skip_reported). ierr is
 ! diffuse_elements' code.
 !   star reads: convective_flag, gradT, log_mass, log_total_mass, logP,
 !     logR, logRho, logT, nz, physics%helium_diffusion_min,
 !     physics%hydrogen_diffusion_floor,
 !     physics%settling_timestep_fraction
-!   star writes: m, settling_active, settling_suspended_reported, xa
+!   star writes: m, settling_active, settling_skip_reported,
+!     settling_suspended_reported, xa
 subroutine settle(s, timestep, envelope_cz_edge, mixed_flag, ierr)
       use star_info_lib, only: i_h1, i_he4, json
       use core_messages, only: core_log, message_length, unwritten_line
@@ -237,11 +239,14 @@ subroutine settle(s, timestep, envelope_cz_edge, mixed_flag, ierr)
       end do
       if (.not.s%convective_flag(s%nz)) then
 ! Without a surface convection zone, skip settling with a warning in the
-! run log (DBG 2/92: a warning, not a stop).
-         lines = unwritten_line
-         write(lines,911)
-  911    format(1x,'NO SURFACE CZ - DIFFUSION NOT MEANINGFUL')
-         call core_log(lines)
+! run log, once per card (DBG 2/92: a warning, not a stop).
+         if (.not. s%settling_skip_reported) then
+            lines = unwritten_line
+            lines(1) = ' WARNING: composition step: no surface convection zone;' &
+                 //' settling is skipped in the passes without one (reported once per card)'
+            call core_log(lines)
+            s%settling_skip_reported = .true.
+         end if
          return
       end if
       do search_idx = envelope_cz_edge, 1, -1

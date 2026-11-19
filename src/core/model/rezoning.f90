@@ -576,7 +576,7 @@ subroutine place_points_along_chi(s, rz, ierr)
       else if (spline_ierr /= 0) then
          lines = unwritten_line
          write(lines,'(a)') ' ERROR: rezone: the spline of log m along the mesh' &
-              //' criterion failed: '//trim(numerics_status_text(spline_ierr))
+              //' criterion failed: '//trim(numerics_status_text(spline_ierr))//'; run stopped'
          call core_report(lines)
          ierr = spline_ierr
       end if
@@ -624,7 +624,7 @@ subroutine add_points_for_jumps(s, rz, slot, profile_name, falling, max_step, ie
       if (spline_ierr /= 0) then
          lines = unwritten_line
          write(lines,'(a)') ' ERROR: rezone: the spline of '//profile_name// &
-              ' on the new mesh failed: '//trim(numerics_status_text(spline_ierr))
+              ' on the new mesh failed: '//trim(numerics_status_text(spline_ierr))//'; run stopped'
          call core_report(lines)
          ierr = spline_ierr
          return
@@ -735,7 +735,8 @@ subroutine interpolate_onto_new_grid(s, rz, ierr)
 ! osplin could not regrid a profile (the regridding kernels' status):
 ! the run stops with ierr, as for the other rezoning failures.
          lines = unwritten_line
-         write(lines,'(a)') ' rezone: osplin: '//numerics_status_text(ierr)
+         write(lines,'(a)') ' ERROR: rezone: the osculatory spline (osplin) could not' &
+              //' regrid a profile: '//trim(numerics_status_text(ierr))//'; run stopped'
          call core_report(lines)
          return
       end if

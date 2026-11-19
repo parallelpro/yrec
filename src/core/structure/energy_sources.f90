@@ -158,7 +158,7 @@ subroutine evaluate_energy_sources(pt, eps, deps_dlnrho, deps_dlnt, ierr)
          call sources(i)%eval(pt, e, de_drho, de_dt, ierr)
          if (ierr /= 0) then
             lines = unwritten_line
-            lines(1) = 'ERROR: energy sources: '//trim(sources(i)%name)//' failed'
+            lines(1) = ' ERROR: energy sources: '//trim(sources(i)%name)//' failed; run stopped'
             call core_report(lines)
             return
          end if

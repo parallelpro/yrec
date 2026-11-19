@@ -45,9 +45,11 @@ contains
 ! degenerate.
 ! The rotation rates are star%omega itself: the new shells' guess starts
 ! from the rate of the old outermost shell, and omega_from_j's result is
-! what the caller sees.
+! what the caller sees. The fitting point's move is a note to the
+! terminal and the run log; the new interior shells go to the run log
+! with the solver diagnostics (core_messages' log_new_interior_points).
 !   star reads: convective_flag, disk_gate_age_gyr, log_mass,
-!     log_total_mass, logP, logR, logRho, logT, nz,
+!     log_total_mass, logP, logR, logRho, logT, luminosity_lsun, nz,
 !     physics%cz_rotation_law_exponent, physics%rotation_active,
 !     physics%use_extended_composition
 !   star writes: dm, env_points, eta_squared, i_rot, j_rot,
@@ -62,6 +64,8 @@ subroutine rebuild_envelope(s, target_envelope_mass, ierr)
            guess_new_shell_rotation
       use regridding, only: compute_angular_momentum_totals
       use star_info_lib, only: json, n_species_basic, n_species_extended
+      use core_messages, only: log_new_interior_points
+      use run_messages, only: solver_diagnostics
       type(star_info), intent(inout) :: s
       real(dp), intent(inout) :: target_envelope_mass
       integer, intent(out) :: ierr
@@ -85,7 +89,7 @@ subroutine rebuild_envelope(s, target_envelope_mass, ierr)
       s%log_fit_point_mass_fraction = target_envelope_mass
       if (s%nz+s%env_points%num_env_points >= json) then
          call report_rebuild_error(' ERROR: envelope rebuild: the new envelope shells would' &
-              //' overflow the json-point arrays')
+              //' overflow the json-point arrays; run stopped')
          ierr = 1
          return
       end if
@@ -94,7 +98,7 @@ subroutine rebuild_envelope(s, target_envelope_mass, ierr)
       call append_envelope_points(s, .false., last_copied_species, ierr)
       if (ierr /= 0) then
          call report_rebuild_error(' ERROR: envelope rebuild: a degenerate interval in mass' &
-              //' while appending the envelope shells')
+              //' while appending the envelope shells; run stopped')
          return
       end if
       call refit_shell_masses(old_num_zones, s%log_mass(1:s%nz), s%log_total_mass, &
@@ -109,7 +113,11 @@ subroutine rebuild_envelope(s, target_envelope_mass, ierr)
               s%dm(1:s%nz), s%kinetic_energy_rot(1:s%nz), s%total_angular_momentum, &
               s%total_rotational_ke)
       end if
-      call report_new_interior_points(s, old_num_zones)
+      if (solver_diagnostics()) call log_new_interior_points(old_num_zones, &
+           s%logRho(old_num_zones:s%nz), s%luminosity_lsun(old_num_zones:s%nz), &
+           s%logP(old_num_zones:s%nz), s%logR(old_num_zones:s%nz), &
+           s%log_mass(old_num_zones:s%nz)-s%log_total_mass, &
+           s%logT(old_num_zones:s%nz), s%convective_flag(old_num_zones:s%nz))
       s%recompute_envelope_triangle = .true.
       call report_new_envelope_mass(old_fit_mass_fraction, s%log_fit_point_mass_fraction)
 end subroutine rebuild_envelope
@@ -176,48 +184,17 @@ subroutine report_rebuild_error(text)
 end subroutine report_rebuild_error
 
 ! ---------------------------------------------------------------
-! The fitting mass before and after, to the terminal and the run log.
+! The fitting mass before and after, log(m/M), to the terminal and the
+! run log.
 subroutine report_new_envelope_mass(old_fit_mass_fraction, new_fit_mass_fraction)
       use core_messages, only: core_report, message_length, unwritten_line
       real(dp), intent(in) :: old_fit_mass_fraction, new_fit_mass_fraction
-      character(len=message_length) :: lines(2)
+      character(len=message_length) :: lines(1)
       lines = unwritten_line
-      write(lines,597) old_fit_mass_fraction, new_fit_mass_fraction
- 597  format(5X,'***** NEW ENVELOPE MASS CALCULATED *****'/8X, &
-     'OLD SENV ',1PE22.13,'  NEW SENV',E22.13)
+      write(lines,10) old_fit_mass_fraction, new_fit_mass_fraction
+   10 format(1x,'note: envelope rebuild: the fitting point moved from log(m/M) =', &
+           1pe22.13,' to',e22.13)
       call core_report(lines)
 end subroutine report_new_envelope_mass
-
-! ---------------------------------------------------------------
-! The new interior shells, from the model's last zone before the
-! rebuild (old_num_zones) to its last zone now, to the terminal and the
-! run log: log rho, L/Lsun, log P, log r, log(m/M), log T and the
-! convective flag. (The heading's "LOG L" and "LOG M" are the F77's.)
-!   star reads: convective_flag, log_mass, log_total_mass, logP, logR,
-!     logRho, logT, luminosity_lsun, nz
-!   star writes: none
-subroutine report_new_interior_points(s, old_num_zones)
-      use core_messages, only: core_report, message_length, unwritten_line
-      type(star_info), intent(in) :: s
-      integer, intent(in) :: old_num_zones
-      character(len=message_length) :: heading(2)
-      character(len=message_length), allocatable :: rows(:)
-      integer :: zone_index, last_zone
-      last_zone = s%nz
-      heading = unwritten_line
-      write(heading,910)
- 910  format(1X,'NEW INTERIOR POINTS FROM CHANGE IN ENVELOPE MASS'/ &
-     ' J,LOG RHO, LOG L, LOG P, LOG R, LOG M, LOG T, CONV T/F')
-      call core_report(heading)
-      allocate(rows(max(last_zone-old_num_zones+1, 1)))
-      rows = unwritten_line
-      write(rows,911)(zone_index,s%logRho(zone_index),s%luminosity_lsun(zone_index), &
-           s%logP(zone_index),s%logR(zone_index), &
-           s%log_mass(zone_index)-s%log_total_mass, &
-           s%logT(zone_index),s%convective_flag(zone_index), &
-           zone_index = old_num_zones,last_zone)
- 911  format(I5,1P6E16.8,L2)
-      call core_report(rows)
-end subroutine report_new_interior_points
 
 end module envelope_rebuild

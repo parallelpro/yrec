@@ -61,8 +61,9 @@ contains
 !     fit_point_move_requested, mixing_length_alpha,
 !     model_diverged_flag, model_number, pulsation_mass_msun,
 !     punch_pending_flag, requested_log_fit_point_mass_fraction,
-!     reset_triangle, settling_active, structure_dt_limits_active,
-!     termination_reason, total_angular_momentum, total_rotational_ke
+!     reset_triangle, settling_active, settling_skip_reported,
+!     structure_dt_limits_active, termination_reason,
+!     total_angular_momentum, total_rotational_ke
 subroutine run_yrec(ierr)
       use timestep_control, only: compute_timestep
       use yrec_version, only: set_version_strings
@@ -345,6 +346,7 @@ subroutine begin_kind_card
 ! Arm helium settling for the card (the settling routines switch it off
 ! when the centre runs out of hydrogen).
       s%settling_active = s%physics%diffuse_helium_active
+      s%settling_skip_reported = .false.
 ! A card that reads the starting model starts with the deck's
 ! structure-based timestep limits, as the run's first card does
 ! (compute_timestep switches them off past log Tc 7.1 with L_grav < 0,
