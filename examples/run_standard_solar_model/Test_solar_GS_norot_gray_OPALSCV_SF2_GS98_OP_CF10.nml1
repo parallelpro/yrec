@@ -23,29 +23,29 @@
  LFIRST(1) = .TRUE. ! T = use stored starting model F = use result of prior run
  RSCLM(1) = 1.00 ! If positive, rescale to this mass (Msun)
  RSCLCM(1) = -0.8D0 ! If positive, rescale to this core mass (CHeB only)
- RSCLX(1) = 0.708483 ! If positive, rescale to this hydrogen.
- RSCLZ(1) = 0.018804 ! If positive, rescale to this metallicity. 
+ RSCLX(1) = 0.70814321 ! If positive, rescale to this hydrogen.
+ RSCLZ(1) = 0.01879050 ! If positive, rescale to this metallicity. 
  NMODLS(1) = 2 ! Stop after this number of models. An initial rescaling with 2 models is recommended, followed by an evolve run
- XENV0A(1) = 0.708483 ! Envelope abundance label
- ZENV0A(1) = 0.018804 ! Envelope abundance label
- CMIXLA(1) = 1.851885 ! Rescale to this mixing length (or use for the run).
+ XENV0A(1) = 0.70814321 ! Envelope abundance label
+ ZENV0A(1) = 0.01879050 ! Envelope abundance label
+ CMIXLA(1) = 1.85305050 ! Rescale to this mixing length (or use for the run).
  LSENV0A(1) = .FALSE. ! If true, adjust outer fitting point mass location.
  SENV0A(1) = -1.0D-7 ! Log of fractional envelope fitting point mass. 1e-4 standard, 1e-7 thin
   
  KINDRN(2) = 1   
  LFIRST(2) = .FALSE.  
  NMODLS(2) = 1000 
- XENV0A(1) = 0.708483 ! Envelope abundance label
- ZENV0A(1) = 0.018804 ! Envelope abundance label
- CMIXLA(2) = 1.852729
+ XENV0A(1) = 0.70814321 ! Envelope abundance label
+ ZENV0A(1) = 0.01879050 ! Envelope abundance label
+ CMIXLA(2) = 1.85305050
  ENDAGE(2) = 1.0D8 ! Run stops if NMODLS(I) is reached or this age is reached
  
  KINDRN(3) = 1  
  LFIRST(3) = .FALSE.  
  NMODLS(3) = 1000
- XENV0A(1) = 0.708483 ! Envelope abundance label
- ZENV0A(1) = 0.018804 ! Envelope abundance label
- CMIXLA(3) = 1.852729
+ XENV0A(1) = 0.70814321 ! Envelope abundance label
+ ZENV0A(1) = 0.01879050 ! Envelope abundance label
+ CMIXLA(3) = 1.85305050
  ENDAGE(3) = 4.568D9 
  
  ! The starting and last models include only abundances and structure variables. These options allow snapshots to be generated with more information. 

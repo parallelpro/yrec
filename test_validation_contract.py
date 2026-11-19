@@ -625,9 +625,10 @@ def test_profile_mass_is_continuous(models):
         check_profile_mass_continuous(b)
 
 
-@pytest.mark.xfail(strict=True, reason="V1, M358 (docs/PHYSICS_VALIDATION.md, docs/bug_sweep.md): the standard solar deck's "
-                   "solver tolerances leave the luminosity equation open by 4.5e-4 L")
 def test_luminosity_equation_is_converged(models):
+    """The luminosity equation closes on the main sequence: the standard
+    solar deck's residual test (solver_tolerances row 5) is 1000 times
+    tighter (V1, M358, fixed in round 3C)."""
     for b in models:
         if b.hist["star_age"] > 1.0e8:
             check_luminosity_equation_converged(b)
