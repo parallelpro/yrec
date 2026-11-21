@@ -975,7 +975,7 @@ contains
 
 ! The precedence lists (opacity_families): with two families of a role
 ! selected, the lookup is the first one's alone, bit for bit (the second
-! is neither loaded nor used).
+! is neither loaded nor used), and kap_init warns, naming both.
          subroutine precedence_checks()
             real(dp) :: first(num_kap_results), both(num_kap_results)
             integer :: ierr, k
@@ -985,6 +985,9 @@ contains
             call configure("opal95 and opal92", opal95=.true., opal92=.true., z1=0.016232d0, &
                  z2=0.0d0, two_z=.false., opal95_path=trim(atom_dir)//"legacy/opal95/GS98.OP17", &
                  opal92_path=trim(atom_dir)//"legacy/opal92/Z0188.OPALN", quiet=.true.)
+            call report("precedence: two interior families selected: kap_init warns", 0.0d0, &
+                 0.0d0, index(last_log_line(), 'WARNING: kap_init: more than one interior ' // &
+                 'opacity family is selected (OPAL 1995, OPAL 1992); the first, OPAL 1995') > 0)
             call get_point(0.70d0, 0.016232d0, 5.53d0, logd_of(5.53d0, -3.3d0), both, k)
             call report("precedence: OPAL95 with OPAL92 also selected is OPAL95 alone", &
                  maxval(abs(both - first)), 0.0d0, ierr + k == 0)
@@ -997,6 +1000,10 @@ contains
                  opal95_path=trim(atom_dir)//"legacy/opal95/GS98.OP17", &
                  alex06_path=trim(mol_dir)//"alexmol06gs98.tab", alex95_paths=alex95_paths(), &
                  quiet=.true.)
+            call report("precedence: two molecular families selected: kap_init warns", 0.0d0, &
+                 0.0d0, index(last_log_line(), 'WARNING: kap_init: more than one molecular ' // &
+                 'opacity family is selected (Alexander 2006, Alexander 1994); the first, ' // &
+                 'Alexander 2006') > 0)
             call get_point(0.70d0, 0.016232d0, 3.62d0, logd_of(3.62d0, -3.3d0), both, k)
             call report("precedence: Alexander 2006 with 1994 also selected is 2006's", &
                  maxval(abs(both - first)), 0.0d0, ierr + k == 0)

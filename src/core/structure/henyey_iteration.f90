@@ -188,7 +188,8 @@ subroutine solve_henyey_corrections(s, ierr)
       call henyey_solve(s%nz,s%elim_coeff,s%elim_rhs,s%surface_bc,ierr)
       if (ierr /= 0) then
          lines = unwritten_line
-         lines(1) = ' henyey_solve: a zero pivot in the surface boundary system; run stopped'
+         lines(1) = ' ERROR: Henyey iteration: a zero pivot in the surface boundary system' &
+              //' (henyey_solve); run stopped'
          call core_report(lines)
       end if
 end subroutine solve_henyey_corrections
@@ -470,7 +471,8 @@ subroutine log_henyey_corrections(s, converged, iterations_done, correction_fact
        if (s%model_diverged_flag) then
           lines = unwritten_line
           write(lines(1),80)
-   80       format(1X,'Henyey iteration: the corrections exceeded their tolerances')
+   80       format(1x,'ERROR: Henyey iteration: the corrections exceeded their tolerances;', &
+                 ' run stopped')
           call core_report(lines)
             return
          end if

@@ -982,10 +982,9 @@ subroutine fill_stitched_arrays(s, ierr)
             call extended_point_value(s, icol, j, value, found)
             if (.not. found) then
                cols = profile_columns()
-               lines(1) = ' ERROR: the profile column ' // trim(cols(icol)%name) // &
-                    ' has no value in the ' // &
-                    trim(region_name(s%stitched%region(j))) // &
-                    ' (core/diagnostics/stitched_model.f90)'
+               lines(1) = ' ERROR: stitched model: the profile column ' // &
+                    trim(cols(icol)%name) // ' has no value in the ' // &
+                    trim(region_name(s%stitched%region(j))) // '; run stopped'
                call core_report(lines)
                ierr = 1
                return

@@ -243,8 +243,8 @@ subroutine report_zero_pivot(shell)
       integer, intent(in) :: shell
       character(len=message_length) :: lines(1)
       lines = unwritten_line
-      write(lines(1),'(a,i0,a,i0,a)') ' henyey_eliminate: a zero pivot in the pair of shells ', &
-           shell - 1, ' and ', shell, '; run stopped'
+      write(lines(1),'(a,i0,a,i0,a)') ' ERROR: Henyey iteration: a zero pivot in the' &
+           //' elimination of the pair of shells ', shell - 1, ' and ', shell, '; run stopped'
       call core_report(lines)
 end subroutine report_zero_pivot
 

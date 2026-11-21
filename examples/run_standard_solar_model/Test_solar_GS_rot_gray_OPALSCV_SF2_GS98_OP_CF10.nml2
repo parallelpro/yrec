@@ -45,12 +45,12 @@
  HTOLER(2,1) = 4.5D-9 ! Convergence tol for log T.
  HTOLER(3,1) = 3.0D-9 ! Convergence tol for log R.  
  HTOLER(4,1) = 9.0D-9 ! Convergence tol for L/Ltot. Note: all are local  
- HTOLER(5,1) = 3.0D-9 ! If the difference between analytic and numerical derivatives is better than this, iteration is skipped. (5,1) is for P+R   
+ HTOLER(5,1) = 3.0D-12 ! From an iteration level's second pass on, a model whose largest P and R residuals are below this, and T and L below (5,2), is accepted without a further correction. 1000 times tighter than before (2026-11): looser, it leaves the luminosity equation open (bug_sweep M358)
  HTOLER(1,2) = 9.0D5 ! Log correction in P larger than this ends run.   
  HTOLER(2,2) = 5.0D5 ! Log correction in T larger than this ends run.   
  HTOLER(3,2) = 5.0D5 ! Log correction in R larger than this ends run.   
  HTOLER(4,2) = 5.0D6 ! correction in L/Ltot larger than this ends run.    
- HTOLER(5,2) = 2.5E-7 ! If the difference between analytic and numerical derivatives is better than this, iteration is skipped. (5,2) is for T+L   
+ HTOLER(5,2) = 2.5E-10 ! The same test for the T and L residuals (L absolute, in Lsun, per pair of shells)
 
 ! Convective mixing parameters
  LSEMIC = .FALSE. ! Include semi-convection (t/f). Ensure that this is on for core He-burning models.
@@ -192,7 +192,7 @@
  LJDOT0 = .TRUE. ! Include angular momentum loss
  LMWIND = .TRUE. ! Adopt Matt et al. 2012 magnetized wind model.
  AWIND = 'V13' ! V13 is the standard van Saders & Pinsonneault 2013 model. K97 is the legacy Krishnamurthi et al. 1997 one. CUS is custom. PMMA, PMMB, PMMC,PMMD, PMMM are only used if this is set to CUS.
- FK = 7.2857 ! Scale factor for angular momentum loss. Typically used as a free parameter to reproduce the solar rotation at the solar age.
+ FK = 7.35987 ! Scale factor for angular momentum loss. Typically used as a free parameter to reproduce the solar rotation at the solar age. Calibrated on the 2026-11 code to 25.4 d at 4.568 Gyr, with FC (bug_sweep M364)
  LROSSBY = .TRUE. ! Scale the loss rate relative to the Rossby number. Should be used with a saturation threshold (WMAX or WMAXSUN below)
  WMAX = 3.0e-4 ! Maximum angular velocity (rad/s) for scaling the mass loss rate and magnetic fields in the scaled solar wind. This is over-written if WMAX_SUN is below 1000; the latter expresses WMAX relative to the solar angular velocity.
  WMAX_SUN = 10.0D0 ! WMAX in units of PMMSOLW. A convenient alternative way of specifying WMAX.
@@ -211,7 +211,7 @@
  CODM = 9.0D4 ! Magnetic diffusion term for angular momentum transport. 0 = Pure hydro. Nonzero=extra diffusive mechanism. 9e4 matches the solar core rotation constraints.
                        
  FW = 1.0 ! Global factor for scaling the angular momentum transport diffusion coefficients.           
- FC = 0.519 ! Scale factor for mixing diffusion coefficeints relative to angular momentum. Typicaly calibrated to match Li depletion in a benchmark (cluster stars or the Sun).
+ FC = 0.466421 ! Scale factor for mixing diffusion coefficeints relative to angular momentum. Typicaly calibrated to match Li depletion in a benchmark (cluster stars or the Sun). Calibrated on the 2026-11 code (with X, Z and the mixing length) to the release paper's 2.3 dex of Li7 depletion (bug_sweep M364)
  LVFC = .FALSE. ! Implements FC as a variable, using the Zahn 1991 approach. Not recommended (disables FC setting.)
  IGSF = 1 ! Toggle for the stability condition used to evaluate the GSF and ABCD instabilties. 1 is recommended.
  RCRIT = 1000.0 ! Critical Reynolds number for the onset of the shear instability.          

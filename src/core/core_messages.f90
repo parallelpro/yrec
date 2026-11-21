@@ -37,6 +37,8 @@ module core_messages
       public :: log_mixed_zone_bounds, rewind_core_log
 ! model/, run/ and diagnostics/
       public :: core_terminal_values, core_log_values
+! envelope/ and model/
+      public :: log_new_interior_points
 
 ! The length of one message line. A line may hold a path of up to 256
 ! characters and its context.
@@ -120,6 +122,37 @@ subroutine write_core_values(unit, values, text, int_value)
          write(unit,*) values
       end if
 end subroutine write_core_values
+
+! ---------------------------------------------------------------
+! The messages of envelope/ and model/ that have a procedure of their
+! own.
+
+! The interior shells a moved fitting point made, first_zone onward
+! (zone number, log rho, L/Lsun, log P, log r, log(m/M), log T and the
+! convective flag of each), to the run log under a heading; the callers
+! (envelope_rebuild, starting_model) write it with the solver
+! diagnostics.
+subroutine log_new_interior_points(first_zone, log_rho, luminosity_lsun, &
+     log_p, log_r, log_m_fraction, log_t, convective)
+      integer, intent(in) :: first_zone
+      real(dp), intent(in) :: log_rho(:), luminosity_lsun(:), log_p(:), &
+           log_r(:), log_m_fraction(:), log_t(:)
+      logical, intent(in) :: convective(:)
+      character(len=message_length) :: heading(2)
+      character(len=message_length), allocatable :: rows(:)
+      integer :: k
+      heading = unwritten_line
+      write(heading,10)
+   10 format(1x,'note: the new interior points of the moved fitting point:'/ &
+           ' zone, log rho, L/Lsun, log P, log r, log(m/M), log T, convective')
+      call log_core_lines(heading)
+      allocate(rows(max(size(log_rho), 1)))
+      rows = unwritten_line
+      write(rows,11) (first_zone+k-1, log_rho(k), luminosity_lsun(k), log_p(k), &
+           log_r(k), log_m_fraction(k), log_t(k), convective(k), k = 1, size(log_rho))
+   11 format(i5,1p6e16.8,l2)
+      call log_core_lines(rows)
+end subroutine log_new_interior_points
 
 ! ---------------------------------------------------------------
 ! The lines a caller wrote, without their trailing blanks, to unit, or

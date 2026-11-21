@@ -88,15 +88,16 @@ PAPER_RSUN_CM = 6.958e10
 LANDMARK_AGES = (1.0e8, 5.0e8, 1.0e9, 2.0e9, 4.0e9)
 LANDMARK_MASSES = (0.1, 0.3, 0.5, 0.7, 0.9, 0.98)
 
-# Tolerances and bands, the measured value beside each (2026-11-17).
+# Tolerances and bands, the measured value beside each (2026-11-17; the
+# paper's numbers on the deck as recalibrated in round 3C, 2026-11-19).
 TOL = {
     # the paper's own tolerances
-    "period": 0.01,                # measured +0.05% of 25.4 d (25.412 d)
-    "L_and_R": 2.0e-4,             # the paper: 1e-4; measured +7.1e-5 and +3.7e-5
+    "period": 0.01,                # measured +0.015% of 25.4 d (25.404 d)
+    "L_and_R": 2.0e-4,             # the paper: 1e-4; measured +8.3e-5 and +1.6e-5
     "paper_L_and_R": 1.0e-4,       # the paper's, against its printed Lsun and Rsun:
-                                   # +3.3e-4 and -1.1e-4 (an expected failure)
-    "Z_over_X": 0.01,              # measured -0.1% of 0.02292
-    "lithium_dex": 0.023,          # 1% of 2.3 dex; measured -0.21 dex (V9)
+                                   # +3.4e-4 and -1.3e-4 (an expected failure)
+    "Z_over_X": 0.01,              # measured -0.03% of 0.02292
+    "lithium_dex": 0.023,          # 1% of 2.3 dex; measured -0.011 dex (-0.21 before V9's fix)
     # the budget, from the end of disk locking: the torque is known at
     # the models and integrated by the trapezoidal rule over the steps,
     # while the code applies it in sub-steps with tau_cz and P_phot
@@ -352,8 +353,8 @@ def test_published_solar_calibration(run):
 
 @pytest.mark.xfail(strict=True, reason="V13 (docs/PHYSICS_VALIDATION.md; docs/bug_sweep.md M399, open): the "
                    "release paper prints Lsun = 3.827e33 erg/s and Rsun = 6.958e10 cm, the testsuite's decks set "
-                   "the IAU nominal 3.828e33 and 6.957e10; against the printed values the model's L is +3.3e-4 "
-                   "and its R -1.1e-4, outside the paper's 1e-4")
+                   "the IAU nominal 3.828e33 and 6.957e10; against the printed values the model's L is +3.4e-4 "
+                   "and its R -1.3e-4, outside the paper's 1e-4")
 def test_published_solar_units(run):
     """The paper's solar L and R as it prints them, within its 1e-4. The
     deck is calibrated to its own solar_luminosity_cgs and
@@ -374,9 +375,10 @@ def lithium_depletion(run):
     return math.log10((h["surface_li7"][0] / h["surface_h1"][0]) / (h["surface_li7"][-1] / h["surface_h1"][-1]))
 
 
-@pytest.mark.xfail(strict=True, reason="V9, M364 (docs/PHYSICS_VALIDATION.md, docs/bug_sweep.md): the deck's surface Li7 "
-                   "depletion is 2.09 dex, not the paper's 2.3 dex within 1%")
 def test_published_lithium_depletion(run):
+    """The paper's 2.3 dex of surface Li7 depletion within 1%: the deck's
+    mixing_velocity_scale is calibrated to it on the current code (V9,
+    M364, fixed in round 3C)."""
     assert abs(record("V9: Li7 depletion - 2.3 dex", lithium_depletion(run) - 2.3)) <= TOL["lithium_dex"]
 
 

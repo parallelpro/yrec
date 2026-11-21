@@ -45,12 +45,12 @@
  HTOLER(2,1) = 4.5D-9 ! Convergence tol for log T.
  HTOLER(3,1) = 3.0D-9 ! Convergence tol for log R.  
  HTOLER(4,1) = 9.0D-9 ! Convergence tol for L/Ltot. Note: all are local  
- HTOLER(5,1) = 3.0D-9 ! If the difference between analytic and numerical derivatives is better than this, iteration is skipped. (5,1) is for P+R   
+ HTOLER(5,1) = 3.0D-12 ! From an iteration level's second pass on, a model whose largest P and R residuals are below this, and T and L below (5,2), is accepted without a further correction. 1000 times tighter than before (2026-11): looser, it leaves the luminosity equation open (bug_sweep M358)
  HTOLER(1,2) = 9.0D5 ! Log correction in P larger than this ends run.   
  HTOLER(2,2) = 5.0D5 ! Log correction in T larger than this ends run.   
  HTOLER(3,2) = 5.0D5 ! Log correction in R larger than this ends run.   
  HTOLER(4,2) = 5.0D6 ! correction in L/Ltot larger than this ends run.    
- HTOLER(5,2) = 2.5E-7 ! If the difference between analytic and numerical derivatives is better than this, iteration is skipped. (5,2) is for T+L   
+ HTOLER(5,2) = 2.5E-10 ! The same test for the T and L residuals (L absolute, in Lsun, per pair of shells)
 
 ! Convective mixing parameters
  LSEMIC = .FALSE. ! Include semi-convection (t/f). Ensure that this is on for core He-burning models.

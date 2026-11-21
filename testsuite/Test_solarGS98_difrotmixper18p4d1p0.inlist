@@ -27,12 +27,12 @@
  first_call_flag(1) = .TRUE. ! T = use stored starting model F = use result of prior run
  rescale_mass(1) = -1.00 ! If positive, rescale to this mass (Msun)
  rescale_core_mass(1) = -0.8D0 ! If positive, rescale to this core mass (CHeB only)
- rescale_x(1) = 0.712210 ! If positive, rescale to this hydrogen.
- rescale_z(1) = 0.018126 ! If positive, rescale to this metallicity. 
+ rescale_x(1) = 0.71240062 ! If positive, rescale to this hydrogen.
+ rescale_z(1) = 0.01809104 ! If positive, rescale to this metallicity. 
  max_model_number(1) = 2 ! Stop after this number of models. An initial rescaling with 2 models is recommended, followed by an evolve run
- initial_x_array(1) = 0.712210 ! Envelope abundance label
- initial_z_array(1) = 0.018126 ! Envelope abundance label
- mixing_length_alpha(1) = 1.825000 ! Rescale to this mixing length (or use for the run).
+ initial_x_array(1) = 0.71240062 ! Envelope abundance label
+ initial_z_array(1) = 0.01809104 ! Envelope abundance label
+ mixing_length_alpha(1) = 1.82386460 ! Rescale to this mixing length (or use for the run).
 ! YREC uses an outer fitting point. 
  has_senv0_array(1) = .FALSE. ! If true, adjust outer fitting point mass location.
  senv0_array(1) = -1.0D-4 ! Log of fractional envelope fitting point mass. 1e-4 standard, 1e-7 thin
@@ -40,9 +40,9 @@
  run_kind(2) = 1   
  first_call_flag(2) = .FALSE.  
  max_model_number(2) = 10000 
- initial_x_array(2) = 0.712210
- initial_z_array(2) = 0.018126
- mixing_length_alpha(2) = 1.825000
+ initial_x_array(2) = 0.71240062
+ initial_z_array(2) = 0.01809104
+ mixing_length_alpha(2) = 1.82386460
  max_age(2) = 4.568D9 ! Run stops if NMODLS(I) is reached or this age is reached
  ! END_DCEN(2) = 2.75d-5 ! Run stops if NMODLS(I) is reached or this central deuterium is reached (D bl, start)
  ! END_DCEN(2) = 2.75d-7 ! Run stops if NMODLS(I) is reached or this central deuterium is reached (D bl, end)
@@ -308,7 +308,7 @@
  use_constant_background_diffusion = .TRUE. ! Add magnetic diffusion term
  constant_background_diffusion_coeff = 9.0D4 ! Magnetic diffusion term for angular momentum transport. 0 = Pure hydro. Nonzero=extra diffusive mechanism. 9e4 matches the solar core rotation constraints.
  difad_velocity_scale = 1.0 ! Global factor for scaling the angular momentum transport diffusion coefficients.           
- mixing_velocity_scale = 0.371 ! Scale factor for mixing diffusion coefficeints relative to angular momentum. Typicaly calibrated to match Li depletion in a benchmark (cluster stars or the Sun).
+ mixing_velocity_scale = 0.449563 ! Scale factor for mixing diffusion coefficeints relative to angular momentum. Typicaly calibrated to match Li depletion in a benchmark (cluster stars or the Sun). Calibrated on the 2026-11 code (with X, Z and the mixing length) to the release paper's 2.3 dex of Li7 depletion at 25.4 d (bug_sweep M364)
  gsf_inhibition_mode = 1 ! Toggle for the stability condition used to evaluate the GSF and ABCD instabilties. 1 is recommended.
 
 ! Star spot controls

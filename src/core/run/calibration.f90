@@ -76,7 +76,6 @@ contains
 !     solar_calibration_converged
 subroutine check_solar_calibration(s, log_r_rsun, current_zx)
 
-      use core_messages, only: core_terminal_values
       use math_lib
       implicit none
       type(star_info), intent(inout) :: s
@@ -141,21 +140,32 @@ subroutine check_solar_calibration(s, log_r_rsun, current_zx)
       s%card_initial_x(run_index+1) = s%card_rescale_targets(i_target_x,run_index+1)
       s%card_initial_x(run_index+2) = s%card_rescale_targets(i_target_x,run_index+1)
       s%card_initial_x(run_index+3) = s%card_rescale_targets(i_target_x,run_index+1)
-      call core_terminal_values([log_l_lsun, s%log_l_lsun_prev_check, &
-           log_l_lsun-s%log_l_lsun_prev_check], text="New BL, Old BL, Delta BL: ")
-      call core_terminal_values([log_r_rsun, s%log_r_rsun_prev_check, &
-           log_r_rsun-s%log_r_rsun_prev_check], text="New RL, Old RL, Delta RL: ")
-      call core_terminal_values([s%card_rescale_targets(i_target_x,run_index+1), &
-           s%card_rescale_targets(i_target_x,run_index-2), s%delta_x], text="New X, Old X, DX: ")
-      call core_terminal_values([s%card_mixing_length_alpha(run_index+1), &
-           s%card_mixing_length_alpha(run_index-2), s%delta_alpha], text="New A, Old A, DA: ")
+! The Newton step's five lines, to the terminal and the run log.
+      call report_values([log_l_lsun, s%log_l_lsun_prev_check, &
+           log_l_lsun-s%log_l_lsun_prev_check], "New BL, Old BL, Delta BL: ")
+      call report_values([log_r_rsun, s%log_r_rsun_prev_check, &
+           log_r_rsun-s%log_r_rsun_prev_check], "New RL, Old RL, Delta RL: ")
+      call report_values([s%card_rescale_targets(i_target_x,run_index+1), &
+           s%card_rescale_targets(i_target_x,run_index-2), s%delta_x], "New X, Old X, DX: ")
+      call report_values([s%card_mixing_length_alpha(run_index+1), &
+           s%card_mixing_length_alpha(run_index-2), s%delta_alpha], "New A, Old A, DA: ")
       if(s%control%calibrate_solar_zx)then
-         call core_terminal_values([s%card_rescale_targets(i_target_z,run_index+1), &
-              s%card_rescale_targets(i_target_z,run_index-2), delta_z], text="New Z, Old Z, DZ: ")
+         call report_values([s%card_rescale_targets(i_target_z,run_index+1), &
+              s%card_rescale_targets(i_target_z,run_index-2), delta_z], "New Z, Old Z, DZ: ")
       end if
       s%log_l_lsun_prev_check = log_l_lsun
       s%log_r_rsun_prev_check = log_r_rsun
 end subroutine check_solar_calibration
+
+! The solar calibration's Newton-step lines: text and values, list-
+! directed, to the terminal and the run log.
+subroutine report_values(values, text)
+      use core_messages, only: core_log_values, core_terminal_values
+      real(dp), intent(in) :: values(:)
+      character(len=*), intent(in) :: text
+      call core_terminal_values(values, text=text)
+      call core_log_values(values, text=text)
+end subroutine report_values
 
 ! ---------------------------------------------------------------
 !----------------------------------------------------------------------
@@ -252,10 +262,9 @@ subroutine check_star_calibration(s)
       end if
 
       lines = unwritten_line
-      write(lines,*) ' Just passed R*'
+      lines(1) = ' star calibration: crossed R*'
       call core_terminal(lines)
-      lines = unwritten_line
-      write(lines,*) '#Just passed R*'
+      lines(1)(1:1) = '#'
       call core_log(lines)
       s%just_passed_target_radius_flag = .true.
 
@@ -272,9 +281,9 @@ subroutine check_star_calibration(s)
       s%age_gyr_at_target_radius = current_age + &
            dage_dr*(s%calibration_target_radius_rsun-r_rsun_current)
       call core_terminal_values([s%card_rescale_targets(i_target_x,run_index-1), &
-           s%log_l_lsun_at_target_radius], text=' X, LogL/Lsun at R* =')
+           s%log_l_lsun_at_target_radius], text=' star calibration: X, log L/Lsun at R* =')
       call core_log_values([s%card_rescale_targets(i_target_x,run_index-1), &
-           s%log_l_lsun_at_target_radius], text='#X, LogL/Lsun at R* =')
+           s%log_l_lsun_at_target_radius], text='#star calibration: X, log L/Lsun at R* =')
       luminosity_matches = &
            abs(exp10(s%log_l_lsun_at_target_radius)-s%control%target_luminosity_lsun) &
            <= s%control%target_star_luminosity_tolerance
@@ -303,9 +312,9 @@ subroutine check_star_calibration(s)
          s%card_initial_x(run_index+1) = s%card_rescale_targets(i_target_x,run_index+1)
          s%card_initial_x(run_index+2) = s%card_initial_x(run_index+1)
          call core_terminal_values([s%age_gyr_at_target_radius], &
-              text=' Have hit R* & L*, prepare final run to age:')
+              text=' star calibration: R* and L* reached; final run to the age (Gyr)')
          call core_log_values([s%age_gyr_at_target_radius], &
-              text='#Have hit R* & L*, prepare final run to age:')
+              text='#star calibration: R* and L* reached; final run to the age (Gyr)')
       else if (run_index == star_calib_cards_per_cycle) then
 ! First pass (the first evolving card): save log L at R*, lower X by
 ! x_calibration_step (Y up by the same at fixed Z), and start the next

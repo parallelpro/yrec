@@ -43,7 +43,7 @@
  initial_x_array(2) = 0.719600
  initial_z_array(2) = 0.016492
  mixing_length_alpha(2) = 1.797279
-  max_age(2) = 1.5D10 ! Run stops if NMODLS(I) is reached or this age is reached
+  max_age(2) = 1.0D9 ! Run stops if NMODLS(I) is reached or this age is reached. 1 Gyr, not the 15 Gyr of the deck's name: near 1.1 Gyr this 0.03 Msun model cools below about 810 K (log Teff 2.9085), the Allard tables' lower edge, where the run stops (bug_sweep M372)
  ! END_DCEN(2) = 2.75d-5 ! Run stops if NMODLS(I) is reached or this central deuterium is reached (D bl, start)
  ! END_DCEN(2) = 2.75d-7 ! Run stops if NMODLS(I) is reached or this central deuterium is reached (D bl, end)
  ! END_XCEN(2) = 0.714600 ! Run stops if NMODLS(I) is reached or this central hydrogen is reached (ZAMS)

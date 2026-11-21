@@ -586,7 +586,12 @@ module controls_buffer
 ! ---- The Newton iteration of the structure
 
 ! The Henyey thresholds: rows 1-4 the per-variable convergence (column 1) and
-! correction-too-large (column 2) limits, row 5 the level-5 residual test
+! correction-too-large (column 2) limits; row 5 the residual test: from an
+! iteration level's second pass on, a model whose largest residuals of P and R
+! are within (5,1), and of T and L within (5,2) (L absolute, in Lsun, per pair
+! of shells), is accepted without a further correction (the standard solar
+! deck's 3e-7 and 2.5e-5 left its luminosity equation open by up to 4.6e-4 of
+! L, defect M358)
       real(dp) :: solver_tolerances(5,2) = reshape((/6.0d-5,4.5d-5,3.0d-5, 9.0d-5, &
            3.0d-5,9.0d-1,5.0d-1,5.0d-1,2.0d0,2.5d-6/), (/5,2/))
 ! Henyey under-relaxation: each step starts with the correction factor

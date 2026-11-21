@@ -7,7 +7,9 @@ edge (M356), and where the OPAL density search gave up (M357). Each
 case runs the deck as shipped, from its own directory, and requires a
 clean exit, the run's last line naming the stop the deck asks for, and
 no density-search fallback in the run log. Nothing is byte-compared,
-so the test is the same on every platform.
+so the test is the same on every platform. The 0.03 Msun Allard deck
+stops at 1 Gyr: near 1.1 Gyr its model cools below the Allard tables'
+lower edge, where the run stops (M372).
 
 Run times (release build, macOS/arm64, 2026-11-17): 10 to 30 s a deck,
 2 minutes in all.
@@ -33,6 +35,8 @@ CASES = [
      "central X below stop value", 200),
     ("examples/run_from_dbl_to_zams/Test_m0060_feh0_noGS_ZAMS.inlist",
      "central X below stop value", 150),
+    ("testsuite/Test_m0p03feh+0p0GS98_allard_15Gyr.inlist",
+     "target age reached ( 1.000E+09 yr)", 300),
     ("testsuite/Test_m0p05feh+0p0GS98_allard_15Gyr.inlist",
      "target age reached ( 1.500E+10 yr)", 300),
     ("testsuite/Test_m0p1feh+0p0GS98_allard_ZAMS.inlist",

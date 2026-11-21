@@ -30,7 +30,7 @@ module stop_conditions
            star_calib_cards_per_cycle
       use run_cards, only: card_rescale
       use star_info_lib, only: i_h1, i_h2, i_he4, star_info
-      use core_messages, only: core_report, core_terminal, message_length, unwritten_line
+      use core_messages, only: core_report, message_length, unwritten_line
       use math_lib
       implicit none
       private
@@ -53,6 +53,9 @@ module stop_conditions
       integer, parameter :: nstops = 3
       integer, parameter :: stop_species(nstops) = [i_h2, i_h1, i_he4]
       character(len=1), parameter :: stop_letter(nstops) = ['D','X','Y']
+      character(len=22), parameter :: stop_control(nstops) = &
+           ['central_deuterium_stop', 'central_hydrogen_stop ', &
+            'central_helium_stop   ']
 
 contains
 
@@ -120,7 +123,7 @@ logical function converged_model_is_nan(s)
          call core_report(lines)
          s%termination_reason = 'NaN in '//trim(what)
       end if
-   10 format(1x,'ERROR: NaN in ',a,' after model ',i0,' converged; stopping')
+   10 format(1x,'ERROR: step: NaN in ',a,' after model ',i0,' converged; run stopped')
 end function converged_model_is_nan
 
 ! ---------------------------------------------------------------
@@ -263,7 +266,8 @@ end function reached_end_age
 
 ! ---------------------------------------------------------------
 ! Post-step trigger check: has any configured central-abundance stop
-! been crossed? Prints the historical CENTRAL <el> message per hit.
+! been crossed? Reports "STOP: central <el> = ... below <control> = ..."
+! per hit, to the terminal and the run log (the structure limits' form).
 !   star reads: card_stops_active, current_card, xa
 !   star writes: termination_reason
 logical function abundance_stop_triggered(s)
@@ -276,24 +280,23 @@ logical function abundance_stop_triggered(s)
          if (s%card_stops_active(nk) .and. stop_value(s, k,nk) > 0.0d0 .and. &
              s%xa(stop_species(k),1) < stop_value(s, k,nk)) then
             lines = unwritten_line
-            write(lines,'(A,E12.4,A,E12.4)') 'CENTRAL '//stop_letter(k)//' ', &
-                 s%xa(stop_species(k),1), ' BELOW STOP VALUE ', &
-                 stop_value(s, k,nk)
-            call core_terminal(lines)
+            write(lines,10) stop_letter(k), s%xa(stop_species(k),1), &
+                 trim(stop_control(k)), stop_value(s, k,nk)
+            call core_report(lines)
             s%termination_reason = &
                  'central '//stop_letter(k)//' below stop value'
             abundance_stop_triggered = .true.
          end if
       end do
+   10 format(1x,'STOP: central ',a,' =',es12.4,' below ',a,' =',es12.4)
 end function abundance_stop_triggered
 
 ! ---------------------------------------------------------------
 ! Start-of-card setup (run_yrec, after the starting model is read):
 ! any stop whose target the starting model already satisfies is
 ! disarmed (threshold negated) so the run doesn't stop at model 1,
-! with the historical STARTING <el> ... STOP DISABLED message to the
-! terminal and the run log. The message reports the disarmed
-! (negative) threshold, as the original did.
+! with a note to the terminal and the run log that names the stop and
+! its threshold.
 !   star reads: card_stops_active, current_card, xa
 !   star writes: termination_reason
 subroutine init_stop_conditions(s)
@@ -308,14 +311,15 @@ subroutine init_stop_conditions(s)
       do k = 1, nstops
          if (stop_value(s, k,nk) > 0.0d0 .and. &
              s%xa(stop_species(k),1) < stop_value(s, k,nk)) then
-            call set_stop_value(s, k, nk, -stop_value(s, k,nk))
             lines = unwritten_line
-            write(lines,'(A,E12.4,A,E12.4,A)') 'STARTING '//stop_letter(k)//' ', &
-                 s%xa(stop_species(k),1), ' BELOW STOP VALUE ', &
-                 stop_value(s, k,nk), ' STOP DISABLED.'
+            write(lines,10) stop_letter(k), s%xa(stop_species(k),1), &
+                 trim(stop_control(k)), stop_value(s, k,nk)
             call core_report(lines)
+            call set_stop_value(s, k, nk, -stop_value(s, k,nk))
          end if
       end do
+   10 format(1x,'note: starting model: central ',a,' =',es12.4, &
+           ' is already below ',a,' =',es12.4,'; that stop is off for this card')
 end subroutine init_stop_conditions
 
 ! ---------------------------------------------------------------

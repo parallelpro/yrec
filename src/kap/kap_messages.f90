@@ -2,8 +2,9 @@
 ! kap_messages
 !----------------------------------------------------------------------
 ! The opacities' messages, in one place (rotation_messages and
-! eos_messages are the models). kap writes only errors, and only
-! through kap_report, which writes to the terminal and to the run log.
+! eos_messages are the models). kap writes errors and one warning (a
+! role with two families selected, at kap_init), and only through
+! kap_report, which writes to the terminal and to the run log.
 ! The run log's lines go through run_messages' log_line, which knows
 ! whether the log is open: before it opens (an embedding host, a test
 ! program) a line waits for it, and nothing is written to an unconnected

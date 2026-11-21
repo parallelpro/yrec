@@ -429,6 +429,10 @@ module star_info_lib
 ! once per suspension; "SETTLING RESUMED" clears it, and so does the
 ! start of every Monte-Carlo run (begin_monte_carlo_run).
             logical :: settling_suspended_reported = .false.
+! the composition step has reported, in this card, that a model without
+! a surface convection zone skips settling [logical]; composition_step,
+! run_driver. Cleared at each card's start (begin_kind_card).
+            logical :: settling_skip_reported = .false.
 ! helium settles in this run card [logical]; run_driver, composition_step,
 ! mid_timestep_model. Armed from the control physics%diffuse_helium_active
 ! (never changed after the read) at the start of every card, and so of

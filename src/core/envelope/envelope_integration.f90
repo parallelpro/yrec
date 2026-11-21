@@ -292,12 +292,13 @@ subroutine report_envint_events(events, switched_to_gray, vertex)
            unwritten_line
       use run_messages, only: solver_diagnostics
       use numerics_lib, only: numerics_status_text, bsstep_max_extrap_order, &
-           bsstep_max_stages
+           bsstep_max_stages, numerics_derivatives_failed, numerics_step_underflow
       type(envint_events), intent(in) :: events
       logical, intent(in) :: switched_to_gray
       integer, intent(in) :: vertex
       character(len=message_length) :: lines(3)
       character(len=40) :: where
+      character(len=60) :: from
       integer :: k
 
       if (switched_to_gray) then
@@ -320,30 +321,46 @@ subroutine report_envint_events(events, switched_to_gray, vertex)
          case (envint_atmosphere_done)
             if (solver_diagnostics()) then
                write(lines,35) e%counts(1), e%counts(2), e%values(1)
-   35          format(1X,'ATMOSPHERE INTEGRATION COMPLETE',1X, &
-                    'NUMBER OF STEPS ACCEPTED',I5,' REJECTED', &
-                    I5/5X,'MAXIMUM RELATIVE ERROR IN P ',1PE22.13)
+   35          format(1x,'envelope integration: the atmosphere reached the photosphere in ', &
+                    i0,' steps (',i0,' of them smaller than tried); summed relative error', &
+                    ' in log P',1pe22.13)
                call core_log(lines)
             end if
          case (envint_atmosphere_maxstp)
             write(lines,'(1x,a,a,a,i0,a)') 'ERROR: envelope integration', trim(where), &
-                 ': the atmosphere did not reach the photosphere in ', e%counts(1), ' steps'
+                 ': the atmosphere did not reach the photosphere in ', e%counts(1), &
+                 ' steps; run stopped'
             call core_report(lines)
          case (envint_bsstep_limits)
-            write(lines,'(1x,a,i0,a,i0,a,i0,a,i0)') &
+            write(lines,'(1x,a,i0,a,i0,a,i0,a,i0,a)') &
                  'ERROR: envelope integration: the Bulirsch-Stoer limits are out of range: imax = ', &
                  e%counts(1), ', nuse = ', e%counts(2), '; need 2 <= nuse <= ', &
-                 bsstep_max_extrap_order, ' and nuse <= imax <= ', bsstep_max_stages
+                 bsstep_max_extrap_order, ' and nuse <= imax <= ', bsstep_max_stages, &
+                 '; run stopped'
             call core_report(lines)
          case (envint_bsstep_failed)
+! Two events: the integrands failed (an error, their code), or the step
+! underflowed (envelope_termination: the solution diverged, the
+! historical stop, which exits 0).
             if (nint(e%values(2)) == 1) then
-               write(lines,'(1x,a,a,a,f9.4,a,a)') 'envelope integration', trim(where), &
-                    ': a Bulirsch-Stoer step of the atmosphere from log tau = ', e%values(1), &
-                    ' failed: ', trim(numerics_status_text(e%counts(1)))
+               write(from,'(a,f9.4)') 'the atmosphere from log tau = ', e%values(1)
             else
-               write(lines,'(1x,a,a,a,f9.4,a,a)') 'envelope integration', trim(where), &
-                    ': a Bulirsch-Stoer step of the envelope from log P = ', e%values(1), &
-                    ' failed: ', trim(numerics_status_text(e%counts(1)))
+               write(from,'(a,f9.4)') 'the envelope from log P = ', e%values(1)
+            end if
+            if (e%counts(1) == numerics_derivatives_failed) then
+               write(lines,'(1x,a,a,a,a,a,i0,a)') 'ERROR: envelope integration', &
+                    trim(where), ': a Bulirsch-Stoer step of ', trim(from), &
+                    ' failed: the EOS or the opacity returned code ', e%counts(2), &
+                    '; run stopped'
+            else if (e%counts(1) == numerics_step_underflow) then
+               write(lines,'(1x,a,a,a,a,a)') 'envelope integration', trim(where), &
+                    ': a Bulirsch-Stoer step of ', trim(from), &
+                    ' underflowed (the solution diverged); the run ends here'
+            else
+               write(lines,'(1x,a,a,a,a,a,a,a)') 'envelope integration', trim(where), &
+                    ': a Bulirsch-Stoer step of ', trim(from), ' failed: ', &
+                    trim(numerics_status_text(e%counts(1))), &
+                    ' (the solution diverged); the run ends here'
             end if
             call core_report(lines)
          case (envint_vertex)
@@ -351,16 +368,16 @@ subroutine report_envint_events(events, switched_to_gray, vertex)
          case (envint_envelope_done)
             if (solver_diagnostics()) then
                write(lines,215) e%counts(1), e%counts(2), e%values(1:5)
- 215           format(1X,'ENVELOPE INTEGRATION COMPLETE',1X, &
-                    'NUMBER OF STEPS ACCEPTED',I5,' REJECTED', &
-                    I5/5X,'SENV-LAST M=',1PE22.13,'  LAST M=',E22.13/ &
-                    5X,'MAX RELATIVE ERRORS:M ',1PE14.5,'  T ',E14.5, &
-                    '  R ',E14.5)
+ 215           format(1x,'envelope integration: the envelope reached the fitting mass in ', &
+                    i0,' steps (',i0,' smaller than tried); log(m/M) left',1pe22.13, &
+                    ', last log(m/M)',e22.13,'; summed relative errors in log m, log T,', &
+                    ' log r:',1pe14.5,',',e14.5,',',e14.5)
                call core_log(lines)
             end if
          case (envint_envelope_maxstp)
             write(lines,'(1x,a,a,a,i0,a)') 'ERROR: envelope integration', trim(where), &
-                 ': the envelope did not reach the fitting mass in ', e%counts(1), ' steps'
+                 ': the envelope did not reach the fitting mass in ', e%counts(1), &
+                 ' steps; run stopped'
             call core_report(lines)
          case (envint_start_exhausted)
             write(lines,'(1x,a,a,a,f9.4,a,f9.4,a,i0,a,1pe9.2,a)') &

@@ -14,30 +14,30 @@
  LFIRST(1) = .TRUE.     
  RSCLM(1) = 1.00
  RSCLCM(1) = -0.8D0        
- RSCLX(1) = 0.713208
- RSCLZ(1) = 0.017968 ! If positive, rescale to this metallicity. 
+ RSCLX(1) = 0.71260380
+ RSCLZ(1) = 0.01808360 ! If positive, rescale to this metallicity. 
  CALSOLAGE = 4.568D9 ! Solar age in the calibration routines. 
  NMODLS(1) = 2	        
- XENV0A(1) = 0.713208
- ZENV0A(1) = 0.017968
- CMIXLA(1) = 1.822729
+ XENV0A(1) = 0.71260380
+ ZENV0A(1) = 0.01808360
+ CMIXLA(1) = 1.82393121
  LSENV0A(1) = .FALSE.
  SENV0A(1) = -1.0D-7
   
  KINDRN(2) = 1  
  LFIRST(2) = .FALSE.  
  NMODLS(2) = 1000 
- XENV0A(2) = 0.713208
- ZENV0A(2) = 0.017968
- CMIXLA(2) = 1.822729
+ XENV0A(2) = 0.71260380
+ ZENV0A(2) = 0.01808360
+ CMIXLA(2) = 1.82393121
  ENDAGE(2) = 1.0D8 
  
  KINDRN(3) = 1  
  LFIRST(3) = .FALSE.  
  NMODLS(3) = 1000
- XENV0A(3) = 0.713208
- ZENV0A(3) = 0.017968
- CMIXLA(3) = 1.822729
+ XENV0A(3) = 0.71260380
+ ZENV0A(3) = 0.01808360
+ CMIXLA(3) = 1.82393121
  ENDAGE(3) = 4.568D9 
  
 

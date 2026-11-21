@@ -111,10 +111,11 @@ subroutine compute_turnover_timescale(s, ierr)
          if (turnover%failed_spline == velocity_spline_failed) then
             write(lines,'(a)') ' ERROR: turnover time: the spline of the convective' &
                  //' velocity at the convection-zone base failed: ' &
-                 //trim(numerics_status_text(ierr))
+                 //trim(numerics_status_text(ierr))//'; run stopped'
          else
             write(lines,'(a)') ' ERROR: turnover time: the spline of H_P at the' &
-                 //' convection-zone base failed: '//trim(numerics_status_text(ierr))
+                 //' convection-zone base failed: '//trim(numerics_status_text(ierr)) &
+                 //'; run stopped'
          end if
          call core_report(lines)
          return

@@ -355,14 +355,14 @@ subroutine burn_network_region(s, log_temperature, zone_begin, zone_end, &
          lines = unwritten_line
          select case (ierr)
          case (burn_not_converged)
-            write (lines,'(a,i0,a,i0,a)') ' ERROR: burn_network_region: no convergence '// &
+            write (lines,'(a,i0,a,i0,a)') ' ERROR: composition step: no convergence '// &
                  'for the new abundances of shell ', zone_begin, ' in ', &
                  s%physics%max_burn_iterations, ' iterations (max_burn_iterations); run stopped'
          case (burn_singular_jacobian)
-            write (lines,'(a,i0,a)') ' ERROR: burn_network_region: the Newton system for '// &
+            write (lines,'(a,i0,a)') ' ERROR: composition step: the Newton system for '// &
                  'the new abundances of shell ', zone_begin, ' is singular; run stopped'
          case default
-            write (lines,'(a,i0,a,i0,a)') ' ERROR: burn_network_region: shell ', zone_begin, &
+            write (lines,'(a,i0,a,i0,a)') ' ERROR: composition step: shell ', zone_begin, &
                  ': burn_implicitly failed (ierr ', ierr, '); run stopped'
          end select
          call core_report(lines)

@@ -192,10 +192,10 @@ subroutine locate_point_in_triangle()
           lines = unwritten_line
           write(lines,10) s%log_Teff, s%log_L_lsun, max_reflections
           call core_report(lines)
- 10       format(' ERROR: the envelope triangle did not reach log Teff =',f8.5, &
+ 10       format(' ERROR: surface boundary: the envelope triangle did not reach log Teff =',f8.5, &
                &  ', log L =',f9.5,' in',i5,' reflections' &
                &  /'   (a triangle of zero area, or one whose orientation', &
-               &  ' disagrees with its vertices)')
+               &  ' disagrees with its vertices); run stopped')
           return
        end if
        do i = 1,3
@@ -269,8 +269,8 @@ subroutine refit_coefficients()
           lines = unwritten_line
           write(lines,20)
           call core_report(lines)
- 20       format(' ERROR: the envelope triangle''s fitting points are collinear', &
-               &  ' in (log P, log T): no boundary condition can be fitted')
+ 20       format(' ERROR: surface boundary: the envelope triangle''s fitting points are collinear', &
+               &  ' in (log P, log T): no boundary condition can be fitted; run stopped')
           return
        end if
        if (solver_diagnostics()) then

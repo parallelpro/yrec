@@ -74,13 +74,13 @@ largest value over the six models.
 |---|---|---|---|
 | Header: L = 4 pi R^2 sigma Teff^4, g = G M/R^2, L_star, R_star and the age against the history, a mesh point at R_star | 8e-15 | 1e-12 | round-off |
 | r increases strictly, m never falls, P falls strictly, T never rises, all positive | holds | exact | |
-| Interior, hydrostatic equilibrium and mass continuity in YREC's own scheme (trapezoid in log m) | 1.3e-6, 2.0e-6 | 6e-6 | the solver's convergence on this deck |
+| Interior, hydrostatic equilibrium and mass continuity in YREC's own scheme (trapezoid in log m) | 5.1e-7, 5.0e-7 (1.3e-6, 2.0e-6 before round 3C's row-5 tolerance) | 6e-6 | the solver's convergence on this deck |
 | The same one order higher (three-point rule) | 3.5e-4, 2.6e-4 | 1.1e-3, 8e-4 | the scheme's truncation, h^2/12 with h = 0.046 in ln P |
-| Interior, dlnT/dlnP = nabla | 4.2e-4 | 1.3e-3 | nabla is centred on the pair in the scheme, at the points in the file |
-| Envelope, the same three laws in ln P (three-point rule) | 5.7e-4, 3.8e-4, 6.2e-3 | 1.8e-3, 1.2e-3, 2e-2 | the rule's error on the output mesh (0.05 dex in P); the envelope itself is integrated to 1e-9 |
+| Interior, dlnT/dlnP = nabla | 3.7e-4 | 1.3e-3 | nabla is centred on the pair in the scheme, at the points in the file |
+| Envelope, the same three laws in ln P (three-point rule) | 5.7e-4, 3.6e-4, 6.2e-3 | 1.8e-3, 1.2e-3, 2e-2 | the rule's error on the output mesh (0.05 dex in P); the envelope itself is integrated to 1e-9 |
 | Atmosphere, heights against hydrostatic equilibrium | 6.1e-3 | 1.8e-2 | plane-parallel gravity (2.5e-3 at the top) and the depth quadrature (V11) |
 | Atmosphere, dlnT/dlnP = nabla in radiative layers; m = M and L = L_star exactly | 3.1e-3 | 1e-2 | the pair rule on the T(tau) mesh |
-| Luminosity equation, (L - int (eps_nuc + eps_neu + eps_grav) dm)/L; L = eps m at the first point | 4.6e-4; 8.5e-4 | 1.5e-3; 2.5e-3 | this deck's solver tolerances (V1); a converged model reaches 4e-6 |
+| Luminosity equation, (L - int (eps_nuc + eps_neu + eps_grav) dm)/L; L = eps m at the first point | 9.4e-8; 3.6e-8 (4.6e-4; 8.5e-4 before round 3C) | 1.5e-3; 2.5e-3 | the deck's residual test, `solver_tolerances` row 5, 1000 times tighter since round 3C (V1); on the main sequence 5.8e-9, against the 2e-5 the V1 check asks |
 | N^2 against the rule the file documents (thermal form where not positive, else the centred density form; before round 3B's M361 fix, where negative) | 1.5e-15 | 1e-9 | round-off of a small difference |
 | N^2's two forms, dlnrho/dlnP - 1/Gamma_1 against delta (grad_ad - grad), in uniform radiative layers | 9.0e-4 | 3e-3 | the centred difference over one shell |
 | N^2 > 0 in radiative layers, < 0 where nabla > nabla_ad | holds | exact | |
@@ -88,7 +88,7 @@ largest value over the six models.
 | The same quantity in the profile and the GYRE file (r, m, P, T, rho, L, Gamma_1, the gradients, delta, kap, omega) | 7.4e-15 | 1e-12 | round-off of the profile's log columns |
 | kap_kap_T and kap_kap_rho against the opacity's own change along the model | 1.4e-2 (interior), 0.41 (above) | 4e-2, 1 | centred differences; the left side reaches 8 in the hydrogen ionization zone |
 | eps_eps_rho/eps and eps_eps_T/eps in burning shells; zero above the fitting point | 1.02 to 1.08; 4.9 to 13.8 | 0.95 to 1.2; 3 to 25 | two-body reactions; He3 out of equilibrium |
-| Fitting point, the jumps in ln r, ln T, ln rho beyond the laws; the step in m/M | 5.1e-6, 2.0e-4, 3.3e-4; 2.3e-8 | 2e-5, 6e-4, 1e-3; 1e-7 | the surface boundary condition is interpolated in the envelope triangle (a triangle 10 times smaller gave jumps 100 times smaller) |
+| Fitting point, the jumps in ln r, ln T, ln rho beyond the laws; the step in m/M | 1.4e-6, 2.0e-4, 3.2e-4; 3.9e-8 | 2e-5, 6e-4, 1e-3; 1e-7 | the surface boundary condition is interpolated in the envelope triangle (a triangle 10 times smaller gave jumps 100 times smaller) |
 | The interior-only GYRE file is the full file's first nz points | exact | exact | |
 | FGONG: the globals, each shared column, m from ln(m/M), N^2 from A4 | 3e-16 | 1e-12 | round-off |
 | GSM (HDF5 build): version 110, the header and the 18 columns | exact | 1e-15 | |
@@ -216,28 +216,29 @@ or a 1% error in mean density, not the 1e-5 changes of most fixes.
 ## 5. Rotation
 
 `test_validation_rotation.py`; docs/ROTATION_VALIDATION.md section 6
-has the account. On the testsuite's rotating solar deck:
+has the account. On the testsuite's rotating solar deck (as recalibrated in round 3C, 2026-11-19: M364):
 
 | Check | Measured | Tolerance |
 |---|---|---|
-| The paper's rotation period, 25.4 d at 4.568 Gyr | 25.412 d | 1% (the paper's) |
-| The paper's L, R (1e-4) and Z/X (1% of 0.02292), L and R in the deck's units (3.828e33 erg/s, 6.957e10 cm) | +7.0e-5, +3.8e-5, -0.01% | 2e-4, 1% |
-| The same L and R against the Lsun and Rsun the paper prints (3.827e33, 6.958e10) | +3.3e-4, -1.1e-4 | 1e-4: V13, expected failure |
-| The paper's Li7 depletion, 2.3 dex within 1% | 2.086 dex | V9, expected failure |
-| J(t) = J_0 - int torque dt, the torque from the published law and the history | 4.9e-3 of J_0 | 1.5e-2 |
+| The paper's rotation period, 25.4 d at 4.568 Gyr | 25.404 d | 1% (the paper's) |
+| The paper's L, R (1e-4) and Z/X (1% of 0.02292), L and R in the deck's units (3.828e33 erg/s, 6.957e10 cm) | +8.3e-5, +1.6e-5, -0.03% | 2e-4, 1% |
+| The same L and R against the Lsun and Rsun the paper prints (3.827e33, 6.958e10) | +3.4e-4, -1.3e-4 | 1e-4: V13, expected failure |
+| The paper's Li7 depletion, 2.3 dex within 1% | 2.289 dex (2.086 before round 3C's recalibration, V9) | 1% (the paper's) |
+| J(t) = J_0 - int torque dt, the torque from the published law and the history | 4.8e-3 of J_0 | 1.5e-2 |
 | Per step on the main sequence, J lost over torque dt | 0.9993 (median) | 3e-3 |
-| Spin-down exponent, 1 to 4.568 Gyr, against a solid body under the law | -0.677 against -0.689 | 0.03 |
+| Spin-down exponent, 1 to 4.568 Gyr, against a solid body under the law | -0.677 against -0.691 | 0.03 |
 | That body with frozen structure against the law's analytic solution | 1.5e-3 | 4e-3 |
-| omega(m) at five ages against the stored landmarks | reproduced | 1% (a pin by tolerance) |
+| omega(m) at five ages against the stored landmarks | reproduced (2.4e-3 at most after the recalibration; the landmarks are the 2026-11-17 deck's) | 1% (a pin by tolerance) |
 | Interior over surface rotation at the solar age | 1.04 to 1.06 (the Sun: about 0.96, section 9) | 0.85 to 1.15 |
 
 ## 6. Defects and surprises the tier found
 
 The tier changed no result; M367's descriptions were written in round
 3 (the column list's `delta_nu`, the pulse writers' and `pulse_format`'s
-note on G), and round 3B (2026-11-18) fixed the defects its row says,
-removing their expected failures; the measured numbers above are the
-tier's, from before those fixes. V-numbers are this
+note on G), and rounds 3B (2026-11-18) and 3C (2026-11-19) fixed the
+defects their rows say, removing their expected failures; the measured
+numbers above are the tier's, from before those fixes, except where a
+row or a section's heading names round 3C. V-numbers are this
 document's; M317 is docs/bug_sweep.md's, and so is the number in
 parentheses after each V: its entry in that file's section 21, which
 has the origin, the proposed fix and what the fix would move.
@@ -245,7 +246,7 @@ has the origin, the proposed fix and what the fix would move.
 | | What | Where | Size | The check that shows it |
 |---|---|---|---|---|
 | M317 (known, open) | The star's mass in grams is not star_mass times solar_mass_cgs; the profile's mass column jumps at the photosphere | the solar starting models; `stitched_model.f90` `atmosphere_value` | 5.03e-5 | contract: two expected failures |
-| V1 (M358) | The standard solar deck's solver tolerances (3e-7 to 9e-7) leave the luminosity equation open, in proportion to the time step | `examples/run_standard_solar_model/Test_solar_noGS_norot` (HTOLER 6e-7; the other three solar examples and the testsuite have 6e-9) | 4.6e-4 of L at 3.4 Gyr; log L at 4.568 Gyr moves by +1.4e-4 dex with tolerances 1000 times tighter (the solar calibration's own tolerance is 3e-5); 8.9e-7 on `Test_solarGS98_dif`, whose tolerances are 100 times tighter | contract: `test_luminosity_equation_is_converged` |
+| V1 (M358; fixed in round 3C, 2026-11-19: the four standard solar decks' row 5 is 1000 times tighter, and the decks are calibrated again) | The standard solar deck's solver tolerances (3e-7 to 9e-7) left the luminosity equation open, in proportion to the time step | `examples/run_standard_solar_model/Test_solar_noGS_norot` (HTOLER 6e-7; the other three solar examples and the testsuite have 6e-9) | 4.6e-4 of L at 3.4 Gyr; log L at 4.568 Gyr moves by +1.4e-4 dex with tolerances 1000 times tighter (the solar calibration's own tolerance is 3e-5); 8.9e-7 on `Test_solarGS98_dif`, whose tolerances are 100 times tighter | contract: `test_luminosity_equation_is_converged` (passes since the fix: 5.8e-9) |
 | V2 (M359; fixed in round 3B, 2026-11-18: the envelope's first point is skipped by its index) | The stitched model kept the envelope's repeat of the fitting point when its radius landed above the interior's: two points 1e-6 R apart whose density rises outward | `stitched_kernels.f90` `map_extended_grid` (the `<=` test on log R) | ln rho +1.1e-4 to +3.3e-4 over dr/r = 1e-6 to 5e-6, in 5 of 6 models; harmless here (the layer is convective, so N^2 is the thermal form); where the fitting point is radiative the centred N^2 is differenced across the pair (not measured) | contract: `test_no_density_inversion_at_the_fit` (passes since the fix) |
 | V3 (M360) | In atmosphere layers that are convectively unstable the files' nabla is grad_ad, while the temperature follows the T(tau) relation | `envelope_integration_kernel.f90` (the atmosphere's `pulse_gradient`) | 15% in nabla just above the photosphere of the 2 Myr model (Teff = 4436 K); none in the solar-age model | contract: `test_atmosphere_gradient_everywhere` |
 | V4 (M361; fixed in round 3B, 2026-11-18: the test is `> 0`) | Where YREC sets nabla = nabla_ad exactly (a convective core), the thermal N^2 is exactly 0, the rule's `>= 0` test took the centred density difference, and N^2 was that difference's error: positive through the outer half of the core | `stitched_kernels.f90` `difference_brunt_n2` | 80 points of the 32 Myr model's convective core, up to 6e-5 of g^2 rho/P (N^2 = +5e-11 s^-2) | contract: `test_brunt_is_not_positive_in_convection` (passes since the fix) |
@@ -253,8 +254,8 @@ has the origin, the proposed fix and what the fix would move.
 | V6 (M363; fixed in round 3B, 2026-11-18: the files hold 30 points inside the innermost one, from the expansions about the centre, and its N^2 scales as r^2) | The pulse files' innermost point was at r = 0.0097 R (0.0043 R with `extend_core_inward`), so GYRE's g-mode periods depended on how it filled the centre | the mesh's inner fitting point, 1e-4 M; `stitched_model.f90` `add_centre_points` | GYRE's l = 1 period spacing 1510.4 s as written, 1546.8 s with the centre resolved (-2.4%); -1.2% with `extend_core_inward` (1509.2 s for 1526.8 s); p modes move by 0.002 uHz | gyre: `test_g_modes_do_not_depend_on_the_centre_fill` (passes since the fix) |
 | V7 (M367) | `delta_nu` is 5.1% above the radial large separation one observes | `observables.f90`: the integral stops at the photosphere | 142.68 against 135.77 uHz; 137.83 through the atmosphere. MESA's `delta_nu` has the same definition (141.89 for its model) | gyre: the band 1.03 to 1.07 |
 | V8 (M365) | YREC's OP opacity table is not MESA's `OP_gs98` | `input/opacity/atomic/op05/GS98.OP17` | equal at log T >= 7.0, 0.7 to 1.6% higher at log T = 6.2 to 6.8 at X = 0.7, Z = 0.02; 3.1% higher below the convection zone along the solar models; 0.0059 of the 0.0094 dex in log L against MESA | `sample_cases/solar_vs_MESA/README.md` |
-| V9 (M364) | The rotating solar deck no longer gives the paper's lithium | `testsuite/Test_solarGS98_difrotmixper18p4d1p0` (`mixing_velocity_scale = 0.371`) | 2.086 dex for the paper's 2.3 dex within 1% | rotation: `test_published_lithium_depletion` |
-| V10 (M366) | Two decks build the fixed-Z opacity table at a Z the model does not have | `opal95_single_table_z = 0.016232` with Z = 0.016492 in `Test_solar_noGS_norot` and `testsuite/Test_solarGS98_base` | none that matters: log L at 4.568 Gyr moves by 1.2e-6 dex between the two table Z (the benchmark deck, in scratch), so the table is at most a speed-up that never applies | measured in scratch |
+| V9 (M364; fixed in round 3C, 2026-11-19: `mixing_velocity_scale` 0.371 -> 0.449563 with X, Z and the mixing length, calibrated by the paper's method) | The rotating solar deck no longer gave the paper's lithium | `testsuite/Test_solarGS98_difrotmixper18p4d1p0` (`mixing_velocity_scale = 0.371`) | 2.086 dex for the paper's 2.3 dex within 1% | rotation: `test_published_lithium_depletion` (passes since the fix: 2.289 dex) |
+| V10 (M366) | Two decks build the fixed-Z opacity table at a Z the model does not have | `opal95_single_table_z = 0.016232` with Z = 0.016492 (0.016493 since round 3C) in `Test_solar_noGS_norot` and `testsuite/Test_solarGS98_base` | none that matters: log L at 4.568 Gyr moves by 1.2e-6 dex between the two table Z (the benchmark deck, in scratch), so the table is at most a speed-up that never applies | measured in scratch |
 | V11 (M367) | The atmosphere's heights depart from hydrostatic equilibrium | plane-parallel gravity; the depth step dtau/<rho kappa> | up to 0.6% of a step (6e-6 R over the atmosphere) | contract: the atmosphere tolerance |
 | V12 (M367) | The GYRE text and GSM files carry no G, and YREC's is not GYRE's | `physical_constants.f90` (log G = -7.17571) | 2.7e-4 in G | section 2 |
 | V13 (found 2026-11-17 when the tier's published values were read in their sources; docs/bug_sweep.md M399) | The release paper prints Lsun = 3.827e33 erg/s and Rsun = 6.958e10 cm for its solar calibration; the testsuite's solar decks set 3.828e33 and 6.957e10 (the IAU 2015 nominal values) | the paper's section 3.1; `solar_luminosity_cgs` and `solar_radius_cgs` in the decks | 2.6e-4 in L and 1.4e-4 in R, both above the paper's own 1e-4: the model calibrated to the decks' units is +3.3e-4 and -1.1e-4 from the printed ones | rotation: `test_published_solar_units` |
