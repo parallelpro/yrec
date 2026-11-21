@@ -781,9 +781,13 @@ contains
             use opacity_tables, only: conductive_table_set
             use conductive_reader, only: read_conductive_table
             use conductive_opacity, only: compute_conductive_opacity
+            use composition_layout, only: basic_atomic_weight
             type(conductive_table_set), save :: cond
             real(dp), parameter :: logt = 7.33d0, logd = 2.93d0, x = 0.5d0, z = 0.1d0
-            real(dp), parameter :: a_h = 1.008d0, a_he = 4.004d0, a_o = 16.0d0
+! the conductive opacity's atomic weights: the constants module's H and
+! He4 (round 3D), O as 16
+            real(dp), parameter :: a_h = basic_atomic_weight(1), a_he = basic_atomic_weight(2), &
+                 a_o = 16.0d0
             real(dp), parameter :: a_over_z(3) = [1.0d0, 2.0d0, 2.0d0]
             real(dp) :: species(3), mix, ol, dr, dt, n(3), w(3), f(3), ions(3), &
                  charge(3), y_e, pure_y_e(3), logd_pure(3)

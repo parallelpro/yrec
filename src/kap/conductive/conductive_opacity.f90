@@ -19,6 +19,7 @@ module conductive_opacity
       use math_lib
       use numerics_lib, only: hunt
       use physical_constants, only: csig, ln10
+      use composition_layout, only: basic_atomic_weight
       use opacity_tables, only: cond_n_rho, cond_n_temp, cond_n_z, conductive_table_set, &
            kap_settings_t, kap_table_paths_t, opacity_table_state
       use opacity_source, only: kap_point, kap_result, kap_source
@@ -60,11 +61,13 @@ module conductive_opacity
       real(dp), parameter :: charge_h1 = 1.0d0, charge_he4 = 2.0d0, charge_ox = 8.0d0
       real(dp), parameter :: species_charge(num_species) = [charge_h1, charge_he4, charge_ox], &
            mass_per_charge(num_species) = [1.0d0, 2.0d0, 2.0d0]
-! The atomic weights the number fractions are taken with: the F77 code's
-! (LLP's CONDOPACPINT; He4 is 4.0026, and a change moves every deck's
-! conductive opacity at round-off)
-      real(dp), parameter :: atomic_weight_h1 = 1.008d0, &
-           atomic_weight_he4 = 4.004d0, atomic_weight_ox = 16.0d0
+! The atomic weights the number fractions are taken with: H and He4 the
+! constants module's (composition_layout's basic_atomic_weight, since
+! round 3D; the F77's CONDOPACPINT had 1.008 and 4.004, and the change
+! moves every deck's conductive opacity at round-off), and the metals'
+! proxy O as 16
+      real(dp), parameter :: atomic_weight_h1 = basic_atomic_weight(1), &
+           atomic_weight_he4 = basic_atomic_weight(2), atomic_weight_ox = 16.0d0
 
 contains
 

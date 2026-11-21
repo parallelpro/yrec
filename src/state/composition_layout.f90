@@ -25,7 +25,9 @@ module composition_layout
            n_species_basic = 11, n_species_extended = 15
 ! The atomic masses (amu) of the first four slots, H1, He4, the metals
 ! taken as C12, and He3, for a fully ionized gas's mean molecular weight
-! (shell_physics, rotation's transport_checks): the F77's values, whose
+! (shell_physics, rotation's transport_checks), and for rotation's
+! viscosity, kap's conductive opacity (H, He4) and net's Caughlan &
+! Fowler prefactors (He4, C12) since round 3D: the F77's values, whose
 ! source is not recorded (the 2020 atomic mass evaluation gives
 ! 1.00782503, 4.00260325 and 3.01602932).
       real(kind(1.0d0)), parameter, public :: &

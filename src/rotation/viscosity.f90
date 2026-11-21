@@ -18,7 +18,7 @@ contains
 ! log rho, log T, the opacity (cm^2/g) and c_P (erg/g/K) of each zone.
 subroutine viscos(composition, log_density, log_temperature, opacity, cp, &
      num_zones, kinematic_viscosity, thermal_diffusivity)
-      use composition_layout, only: json, i_metals
+      use composition_layout, only: json, i_metals, basic_atomic_weight
       use physical_constants
       use math_lib
       implicit none
@@ -32,13 +32,16 @@ subroutine viscos(composition, log_density, log_temperature, opacity, cp, &
 ! Atomic weights and charges for composition rows 1..11 (i_h1..i_o18 of
 ! star_info_lib). Row i_metals is the lumped Z (weight 1, charge 0): it
 ! is skipped in the ion-viscosity sums below, but it does enter the
-! mean charge, as a neutral particle. These values differ from the
-! Thoul-solver descriptors in species_table and stay local.
-      double precision :: weight(11), z(11)
+! mean charge, as a neutral particle. H1, He4, He3 and C12 are the
+! constants module's (composition_layout's basic_atomic_weight; He4 was
+! 4.0026 here until round 3D, a change of 7.5e-7 that moves the
+! rotating decks at round-off); the others stay local, and differ from
+! the Thoul-solver descriptors in species_table.
+      real(kind(1.0d0)), parameter :: weight(11) = [basic_atomic_weight(1), &
+           basic_atomic_weight(2), 1.0d0, basic_atomic_weight(4), basic_atomic_weight(3), &
+           13.00335d0, 14.00307d0, 15.0011d0, 15.99491d0, 16.99491d0, 17.99491d0]
+      double precision :: z(11)
       data amu/amu_cgs_legacy/
-      data weight/1.007825d0,4.0026d0,1.0d0,3.01603d0,12.0d0, &
-           13.00335d0,14.00307d0,15.0011d0,15.99491d0,16.99491d0, &
-           17.99491d0/
       data z/1.0d0,2.0d0,0.0d0,2.0d0,6.0d0,6.0d0,7.0d0,7.0d0,8.0d0, &
            8.0d0,8.0d0/
 ! --- locals ---

@@ -555,7 +555,7 @@ kap/alex06/alex06_opacity.o: alex06_reader.mod math_lib.mod numerics_lib.mod opa
 kap/alex06/alex06_reader.o: kap_messages.mod opacity_table_files.mod opacity_tables.mod
 kap/alex94/alex94_opacity.o: alex94_reader.mod math_lib.mod numerics_lib.mod opacity_source.mod opacity_tables.mod physical_constants.mod
 kap/alex94/alex94_reader.o: kap_messages.mod opacity_table_files.mod opacity_tables.mod
-kap/conductive/conductive_opacity.o: conductive_reader.mod math_lib.mod numerics_lib.mod opacity_source.mod opacity_tables.mod physical_constants.mod
+kap/conductive/conductive_opacity.o: composition_layout.mod conductive_reader.mod math_lib.mod numerics_lib.mod opacity_source.mod opacity_tables.mod physical_constants.mod
 kap/conductive/conductive_reader.o: math_lib.mod opacity_table_files.mod opacity_tables.mod
 kap/kap_lib.o: kap_messages.mod opacity_blending.mod opacity_families.mod opacity_source.mod opacity_tables.mod
 kap/kap_messages.o: run_messages.mod
@@ -572,7 +572,7 @@ kap/opal92/opal92_opacity.o: math_lib.mod numerics_lib.mod opacity_blending.mod 
 kap/opal92/opal92_reader.o: kap_messages.mod math_lib.mod opacity_table_files.mod opacity_tables.mod
 kap/opal95/opal95_opacity.o: math_lib.mod numerics_lib.mod opacity_source.mod opacity_tables.mod opal95_reader.mod
 kap/opal95/opal95_reader.o: kap_messages.mod opacity_table_files.mod opacity_tables.mod
-kap/test/test_kap.o: conductive_opacity.mod conductive_reader.mod kap_lib.mod kap_settings_builder.mod laol_opacity.mod laol_reader.mod opacity_blending.mod opacity_source.mod opacity_tables.mod run_messages.mod run_setup.mod star_info_lib.mod
+kap/test/test_kap.o: composition_layout.mod conductive_opacity.mod conductive_reader.mod kap_lib.mod kap_settings_builder.mod laol_opacity.mod laol_reader.mod opacity_blending.mod opacity_source.mod opacity_tables.mod run_messages.mod run_setup.mod star_info_lib.mod
 math/test/test_math.o: math_lib.mod
 net/light_elements.o: composition_layout.mod math_lib.mod net_configuration.mod physical_constants.mod reaction_rates.mod
 net/net_configuration.o: net_messages.mod reaction_layout.mod
@@ -581,7 +581,7 @@ net/net_messages.o: run_messages.mod
 net/network.o: composition_layout.mod net_configuration.mod numerics_lib.mod physical_constants.mod reaction_layout.mod reaction_rates.mod screening.mod
 net/network_checks.o: net_configuration.mod net_messages.mod network.mod reaction_layout.mod reaction_rates.mod screening.mod
 net/nuclear_energy.o: composition_layout.mod light_elements.mod math_lib.mod net_configuration.mod network.mod neutrino_flux_layout.mod physical_constants.mod reaction_layout.mod reaction_rates.mod thermal_neutrinos.mod
-net/reaction_rates.o: math_lib.mod net_configuration.mod physical_constants.mod reaction_layout.mod screening.mod
+net/reaction_rates.o: composition_layout.mod math_lib.mod net_configuration.mod physical_constants.mod reaction_layout.mod screening.mod
 net/screening.o: math_lib.mod net_configuration.mod physical_constants.mod
 net/test/test_net.o: controls_buffer.mod controls_sync.mod net_configuration.mod net_lib.mod net_settings_builder.mod network.mod network_checks.mod reaction_layout.mod reaction_rates.mod run_messages.mod run_setup.mod screening.mod star_info_lib.mod thermal_neutrinos.mod user_inputs.mod
 net/thermal_neutrinos.o: math_lib.mod
