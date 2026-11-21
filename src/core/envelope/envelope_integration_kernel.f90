@@ -680,6 +680,7 @@ subroutine store_atmosphere_point(st, cfg, k, atm_points)
       atm_points%atmo_dlnkap_dlnrho(k) = pt%dlnkap_dlnrho
       atm_points%atmo_dlnkap_dlnt(k) = pt%dlnkap_dlnt
       atm_points%atmo_specific_heat_cp(k) = pt%specific_heat_cp
+      atm_points%atmo_electron_mean_weight_inverse(k) = pt%electron_mean_weight_inverse
 
       tau = exp(ln10*point%log10_tau)
       depth_step = (tau - st%prev_tau)/ &

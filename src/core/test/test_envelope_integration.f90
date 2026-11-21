@@ -166,6 +166,8 @@ program test_envelope_integration
       call check_solve()
       write(*,'(a)') '-- depths'
       call check_atmosphere_depths()
+      write(*,'(a)') '-- atmosphere columns'
+      call check_atmosphere_columns()
       write(*,'(a)') '-- reference'
       call check_atmosphere_steps()
       call check_envelope_steps()
@@ -430,6 +432,63 @@ subroutine check_atmosphere_depths()
       call report('depth: each step is dtau over the mean rho kappa', worst, &
            atm_points%num_atm_points > 2 .and. worst <= 1.0e-6_dp)
 end subroutine check_atmosphere_depths
+
+! ---------------------------------------------------------------
+! bug_sweep M405 and M393: each stored atmosphere point's columns are
+! the physics of that point. The integrands at the stored log P and at
+! the log tau of the stored log T (Eddington T(tau)) give again its
+! density, opacity, the opacity and density derivatives, c_P, grad_ad,
+! Gamma_1 and 1/mu_e, to the solvers' round-off (the integration stores
+! the evaluation take_bulirsch_stoer_step makes at the accepted point,
+! not a trial point of the step). (1/mu_e is the EOS's: about 4e-4 at
+! the top of this model's atmosphere, and 0 from about log T 3.69 down
+! to the photosphere, where OPAL's 1/mu_e, backed out of its density,
+! is not positive and eos clamps it to 0.)
+subroutine check_atmosphere_columns()
+      use envelope_integrands, only: gamma1_from_eos_derivatives
+      type(point_physics) :: pt
+      type(atmosphere_point_state) :: point
+      real(dp) :: y(1), dydx(1), worst, gamma1
+      integer :: k, saha_iterations, jerr
+
+      call integrate(base_cfg)
+      worst = 0.0_dp
+      do k = 1, atm_points%num_atm_points
+         y(1) = atm_points%atmo_log10_pressure(k)
+         saha_iterations = 0
+         call compute_atmosphere_derivs(log10_tau_of(atm_points%atmo_log10_temperature(k)), &
+              y, dydx, 1.0_dp, log10_gravity, .true., .true., log10_teff, x_surface, &
+              z_surface, saha_iterations, atm_eddington_gray, base_cfg%hsra_log_t_offset, &
+              composition, point, pt, jerr)
+         if (jerr /= 0) call die('check_atmosphere_columns')
+         gamma1 = gamma1_from_eos_derivatives(pt%dlnrho_dlnp, pt%dlnrho_dlnt, &
+              pt%specific_heat_cp, point%log10_pressure, point%log10_density, &
+              point%log10_temperature)
+         worst = max(worst, &
+              abs(pt%log10_density - atm_points%atmo_log10_density(k)), &
+              relative(pt%opacity, atm_points%atmo_opacity(k)), &
+              relative(pt%dlnkap_dlnrho, atm_points%atmo_dlnkap_dlnrho(k)), &
+              relative(pt%dlnkap_dlnt, atm_points%atmo_dlnkap_dlnt(k)), &
+              relative(pt%dlnrho_dlnt, atm_points%atmo_dlnrho_dlnt(k)), &
+              relative(pt%specific_heat_cp, atm_points%atmo_specific_heat_cp(k)), &
+              relative(pt%adiabatic_gradient, atm_points%atmo_gradients(3,k)), &
+              relative(gamma1, atm_points%atmo_gamma1(k)), &
+              relative(pt%electron_mean_weight_inverse, &
+                 atm_points%atmo_electron_mean_weight_inverse(k)))
+      end do
+      call report('atmosphere: each point''s columns are its own physics', worst, &
+           atm_points%num_atm_points > 2 .and. worst <= 1.0e-9_dp)
+end subroutine check_atmosphere_columns
+
+! |a/b - 1|, or |a - b| where b is 0
+real(dp) function relative(a, b)
+      real(dp), intent(in) :: a, b
+      if (b == 0.0_dp) then
+         relative = abs(a - b)
+      else
+         relative = abs(a/b - 1.0_dp)
+      end if
+end function relative
 
 ! ---------------------------------------------------------------
 ! Each atmosphere step of the last solve against RK4 between its ends,

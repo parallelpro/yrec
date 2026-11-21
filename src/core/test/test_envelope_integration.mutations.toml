@@ -339,6 +339,21 @@ file = 'core/envelope/envelope_integration.f90'
 old = 'cfg%atm_choice = s%atm_choice_in_use'
 new = 'cfg%atm_choice = 4'
 
+# bug_sweep M405, M393: each stored atmosphere column is the point's own.
+[[mutation]]
+id = 'envelope-atmcol-01'
+check = "atmosphere: each point's columns are its own physics"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_electron_mean_weight_inverse(k) = pt%electron_mean_weight_inverse'
+new = 'atm_points%atmo_electron_mean_weight_inverse(k) = 0.0d0'
+
+[[mutation]]
+id = 'envelope-atmcol-02'
+check = "atmosphere: each point's columns are its own physics"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnt'
+new = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnp'
+
 # bug_sweep M393: the envelope points keep 1/mu_e for the profile.
 [[mutation]]
 id = 'envelope-mue-01'

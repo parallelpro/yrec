@@ -68,6 +68,9 @@ module envelope_points
 ! point (atmosphere_derivs: pt%qqod, pt%qqot), for the pulse
 ! writers' kap_kap_T and kap_kap_rho columns (see envelope_structure_state).
             real(dp) :: atmo_dlnkap_dlnrho(json), atmo_dlnkap_dlnt(json)
+! 1/mu_e at every atmosphere point, for the profile's mu_e_inv column
+! and the pulse files' (bug_sweep M393)
+            real(dp) :: atmo_electron_mean_weight_inverse(json)
             integer :: num_atm_points
       end type atmosphere_structure_state
 

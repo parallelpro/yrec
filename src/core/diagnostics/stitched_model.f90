@@ -679,6 +679,7 @@ subroutine atmosphere_value(s, icol, i, value, found)
       case (ip_logT);         value = s%atm_points%atmo_log10_temperature(i)
       case (ip_logRho);       value = s%atm_points%atmo_log10_density(i)
       case (ip_logP);         value = s%atm_points%atmo_log10_pressure(i)
+      case (ip_mu_e_inv);     value = s%atm_points%atmo_electron_mean_weight_inverse(i)
       case (ip_luminosity);   value = exp(ln10*s%log_L_lsun)
       case (ip_gamma1);       value = s%atm_points%atmo_gamma1(i)
       case (ip_opacity);      value = s%atm_points%atmo_opacity(i)
@@ -706,7 +707,7 @@ subroutine atmosphere_value(s, icol, i, value, found)
            ip_h2, ip_he3, ip_he4, ip_li6, ip_li7, ip_be9, ip_c12, ip_c13, &
            ip_n14, ip_n15, ip_o16, ip_o17, ip_o18, &
            ip_j_rot, ip_i_rot, ip_fp_rot, ip_ft_rot, ip_v_es, ip_v_gsf, &
-           ip_v_ss, ip_v_sh, ip_mu_e_inv, ip_D_omega, ip_D_mix_rot)
+           ip_v_ss, ip_v_sh, ip_D_omega, ip_D_mix_rot)
          value = 0.0d0
       case default
          value = 0.0d0
@@ -880,6 +881,7 @@ subroutine gather_envelope_point(s, i, point, columns)
       columns(ipul_kap_kap_rho) = s%env_points%env_opacity(i)*s%env_points%env_dlnkap_dlnrho(i)
       columns(ipul_omega) = s%omega(s%nz)
       columns(ipul_cp) = s%env_points%env_specific_heat_cp(i)
+      columns(ipul_mu_e_inv) = s%env_points%env_electron_mean_weight_inverse(i)
       columns(ipul_h1) = s%env_points%env_hydrogen_fraction(i)
       columns(ipul_z) = s%env_points%env_metal_fraction(i)
       do k = 1, n_pulse_species
@@ -916,6 +918,7 @@ subroutine gather_atmosphere_point(s, i, point, columns)
       columns(ipul_kap_kap_rho) = s%atm_points%atmo_opacity(i)*s%atm_points%atmo_dlnkap_dlnrho(i)
       columns(ipul_omega) = s%omega(s%nz)
       columns(ipul_cp) = s%atm_points%atmo_specific_heat_cp(i)
+      columns(ipul_mu_e_inv) = s%atm_points%atmo_electron_mean_weight_inverse(i)
       columns(ipul_h1) = s%xa(i_h1,s%nz)
       columns(ipul_z) = s%xa(i_metals,s%nz)
       do k = 1, n_pulse_species
