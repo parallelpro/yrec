@@ -5,11 +5,11 @@
 ! theme. compute_observables is called
 ! from evolve_step once per model, after the stitched model is built
 ! and before the output writer. Every quantity it computes is stored on
-! star% (the observables members and the renormalized
-! star%luminosity_breakdown_lsun), so the writer only reads. One of
-! them is model state: renormalize_luminosity_breakdown rescales the
-! luminosity channels, which the model file stores and the next card's
-! first compute_timestep reads (its header). The turnover time, which
+! star% (the observables members), so the writer only reads; nothing it
+! computes feeds the physics. renormalize_luminosity_breakdown, which
+! rescales the luminosity channels (model state), is the step's: the
+! step calls it before compute_timestep (step_driver's
+! set_next_timestep; bug_sweep M333). The turnover time, which
 ! the wind and the deuterium cap read, is refreshed by the step
 ! (step_driver's refresh_turnover_timescale, after compute_observables).
 !
@@ -31,7 +31,7 @@ module observables
            log10_radius_from_l_teff
       implicit none
       private
-      public :: compute_observables
+      public :: compute_observables, renormalize_luminosity_breakdown
 
 ! The eight solar-neutrino fluxes a detector captures (pp, pep, hep, 7Be,
 ! 8B, 13N, 15O, 17F: neutrino_flux_layout's slots i_nu_pp to i_nu_f17;
@@ -72,7 +72,6 @@ subroutine compute_observables(s, ierr)
 
       ierr = 0
 
-      call renormalize_luminosity_breakdown(s)
       call locate_core_cz(s)
       call compute_central_conditions(s, ierr)
       if (ierr /= 0) return
@@ -95,12 +94,13 @@ end subroutine compute_observables
 ! they sum to the surface luminosity: each channel times
 ! L(nz)/sum of channels (structure_equations' luminosity_channel_sum,
 ! with the extra energy sources' channel when there are any). Skipped
-! during the helium flash. This changes the model, after the step's
-! compute_timestep has read the solver's channels: the rescaled values
-! are what the model file stores and what the next card's first
-! compute_timestep reads (the hydrogen and helium burning limits and the
-! sign of L_grav). The factor is 1 to within the solver's last
-! correction.
+! during the helium flash. This changes the model: the step calls it
+! before compute_timestep (step_driver's set_next_timestep), so that the
+! step's timestep, the model file and the next card's first
+! compute_timestep all read the rescaled channels (the hydrogen and
+! helium burning limits and the sign of L_grav; bug_sweep M333: it ran
+! in compute_observables, after the step's compute_timestep had read the
+! solver's). The factor is 1 to within the solver's last correction.
 !   star reads: luminosity_lsun, nz, physics%helium_flash_active
 !   star writes: luminosity_breakdown_lsun
 subroutine renormalize_luminosity_breakdown(s)

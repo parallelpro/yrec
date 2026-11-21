@@ -153,9 +153,8 @@ subroutine evolve_step(s, output, model_iteration, step_status, ierr)
       call build_stitched_model(s, ierr)
       if (ierr /= 0) return
 ! The per-model observables, computed in the star layer (one procedure
-! per family of quantities, core/diagnostics/observables.f90), including
-! the renormalized luminosity_breakdown_lsun; the output below only reads
-! them.
+! per family of quantities, core/diagnostics/observables.f90); the
+! output below only reads them.
       call compute_observables(s, ierr)
       if (ierr /= 0) return
 ! The turnover time, physics state that the next step's deuterium cap
@@ -690,9 +689,11 @@ subroutine rebuild_envelope_after_accretion(s, step, ierr)
 end subroutine rebuild_envelope_after_accretion
 
 ! ---------------------------------------------------------------
-! The timestep of the next model (compute_timestep, from the magnitude
-! of the step just taken, as a stored model's timestep is taken), and
-! the model's count.
+! The luminosity channels rescaled to the surface luminosity
+! (observables' renormalize_luminosity_breakdown, model state), then the
+! timestep of the next model (compute_timestep, from the magnitude of
+! the step just taken, as a stored model's timestep is taken, and from
+! the rescaled channels: bug_sweep M333), and the model's count.
 ! With a fixed end age (card_max_age_yr > 0) that this model reached,
 ! compute_timestep has clipped the next timestep to (nearly) zero. The
 ! timestep just taken (dt_saved, floored at end_age_min_step_fraction of
@@ -706,10 +707,12 @@ subroutine set_next_timestep(s)
       use physical_constants, only: seconds_per_year
       use timestep_control, only: compute_timestep
       use stop_conditions, only: reached_end_age
+      use observables, only: renormalize_luminosity_breakdown
       type(star_info), intent(inout) :: s
 
       s%dt = abs(s%dt)
       s%dt_saved = s%dt
+      call renormalize_luminosity_breakdown(s)
       call compute_timestep(s)
       if (s%card_stops_active(s%current_card) .and. s%card_max_age_yr(s%current_card) > 0.0D0) then
          if (reached_end_age(s)) then
