@@ -18,7 +18,7 @@ module conductive_opacity
       use, intrinsic :: iso_fortran_env, only: dp => real64
       use math_lib
       use numerics_lib, only: hunt
-      use physical_constants, only: csig
+      use physical_constants, only: csig, ln10
       use opacity_tables, only: cond_n_rho, cond_n_temp, cond_n_z, conductive_table_set, &
            kap_settings_t, kap_table_paths_t, opacity_table_state
       use opacity_source, only: kap_point, kap_result, kap_source
@@ -36,12 +36,21 @@ module conductive_opacity
 ! The table's reach: log T (K) in [conductive_logt_min,
 ! conductive_logt_max], log rho (g/cm^3) up to conductive_logrho_max;
 ! below conductive_logrho_min (the table's lowest density) the opacity
-! is extrapolated where log R >= 0. A species' own density is kept
+! is extrapolated where log R > -conductive_log_r_fade, and fades out
+! below log R = 0 (compute_conductive_opacity). A species' own density is kept
 ! table_edge_margin (dex) inside the table's density range, since
 ! condopacp refuses a density at its ends.
       real(dp), parameter :: conductive_logt_min = 3.0d0, conductive_logt_max = 9.0d0, &
            conductive_logrho_min = -6.0d0, conductive_logrho_max = 9.75d0
       real(dp), parameter :: table_edge_margin = 1.0d-6
+! The width (dex in log R) over which conduction fades out below the
+! table, from log R = 0 down: 1/kappa_c is multiplied by
+! f = 3 u^2 - 2 u^3, u = (log R + width)/width, which is 1 with a zero
+! slope at log R = 0 and 0 with a zero slope at log R = -width, so that
+! kappa and its derivatives stay continuous where conduction ends
+! (bug_sweep M299: it stopped at log R = 0, a jump in kappa of
+! kappa_rad/kappa_c, 1e-9 to 1e-8 relative).
+      real(dp), parameter :: conductive_log_r_fade = 1.0d0
 ! log10 kappa_c (cm^2/g) where the table gives none (no conduction,
 ! kappa ~ 1e10)
       real(dp), parameter :: no_conduction_log10_opacity = 9.9998d0
@@ -76,13 +85,16 @@ contains
 ! ionized species has the mixture's electron density
 ! (species_conductivities). The x_i sum to 1, so a less ionized mixture
 ! does not conduct better (M278).
-! Below the table's lowest density (log rho = -6), where log R >= 0, the
-! mixture's kappa_c at that density is extrapolated linearly in log rho
-! to the point, with the mixture's slope there, and its dln kappa/dln T
-! is the mixture's there too (they were the H table's alone: bug_sweep
-! M299).
+! Below the table's lowest density (log rho = -6), the mixture's kappa_c
+! at that density is extrapolated linearly in log rho to the point, with
+! the mixture's slope there, and its dln kappa/dln T is the mixture's
+! there too (they were the H table's alone: bug_sweep M299); below
+! log R = 0 conduction fades out over conductive_log_r_fade, kappa_c
+! divided by the fade factor and its derivatives with the factor's (it
+! stopped at log R = 0: M299).
 ! got_conductive_opacity is .false. outside the table's reach (log T
-! 3-9, log rho up to 9.75, and below log rho = -6 only where log R >= 0)
+! 3-9, log rho up to 9.75, and below log rho = -6 only where log R >
+! -conductive_log_r_fade)
 ! and for a gas without free electrons (Z = 0 and no ionized H or He),
 ! where kappa_c = 10**no_conduction_log10_opacity is returned unused. A
 ! lookup the table cannot give returns ierr with the reason in message
@@ -107,6 +119,8 @@ pure subroutine compute_conductive_opacity(tbl, log10_density, log10_temperature
       real(dp) :: weight_h1, weight_he4, weight_ox
       real(dp) :: electron_sum, electrons_per_amu
       real(dp) :: log_r, table_logrho, log10_16_sigma_over_3
+! the fade below the table: u, f(u) and d log10 f/d log R
+      real(dp) :: fade_u, fade, dlog10_fade_dlog_r
 ! the species' log10 K and its log derivatives (i_h1, i_he4, i_ox), and
 ! 1/K_i = 10**(-log10 K_i)
       real(dp) :: log10_cond(num_species), dlogk_dlogrho(num_species), &
@@ -158,13 +172,14 @@ pure subroutine compute_conductive_opacity(tbl, log10_density, log10_temperature
            helium_fraction*(ion_fraction(2) + 2D0*ion_fraction(3))/atomic_weight_he4 + &
            metal_fraction*charge_ox/atomic_weight_ox
 
-! the table's reach; below its lowest density, only where log R >= 0
+! the table's reach; below its lowest density, only where log R >
+! -conductive_log_r_fade
       if (.not. (log10_temperature >= conductive_logt_min .and. &
            log10_temperature <= conductive_logt_max .and. &
            log10_density <= conductive_logrho_max)) return
       in_table = log10_density >= conductive_logrho_min
       log_r = log10_density - 3.0D0*(log10_temperature-6.0D0)
-      if (.not. in_table .and. log_r < 0.0D0) return
+      if (.not. in_table .and. log_r <= -conductive_log_r_fade) return
 
 ! the species' conductivities at the point's density, or at the table's
 ! lowest below it
@@ -199,6 +214,17 @@ pure subroutine compute_conductive_opacity(tbl, log10_density, log10_temperature
       conductive_dlnkap_dlnt = 3.0D0-mix_dlogk_dlogt
       if (.not. in_table) conductive_log10_opacity = conductive_log10_opacity + &
            conductive_dlnkap_dlnrho*(log10_density-conductive_logrho_min)
+! the fade below the table and log R = 0: kappa_c/f, and d log R/d log
+! rho = 1, d log R/d log T = -3
+      if (.not. in_table .and. log_r < 0.0D0) then
+         fade_u = (log_r + conductive_log_r_fade)/conductive_log_r_fade
+         fade = fade_u*fade_u*(3.0D0 - 2.0D0*fade_u)
+         dlog10_fade_dlog_r = 6.0D0*fade_u*(1.0D0 - fade_u)/ &
+              (conductive_log_r_fade*fade*ln10)
+         conductive_log10_opacity = conductive_log10_opacity - log10(fade)
+         conductive_dlnkap_dlnrho = conductive_dlnkap_dlnrho - dlog10_fade_dlog_r
+         conductive_dlnkap_dlnt = conductive_dlnkap_dlnt + 3.0D0*dlog10_fade_dlog_r
+      end if
       got_conductive_opacity=.TRUE.
       conductive_opacity = exp10(conductive_log10_opacity)
 end subroutine compute_conductive_opacity

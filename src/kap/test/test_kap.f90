@@ -855,7 +855,58 @@ contains
             call report("Potekhin conduction below log rho = -6: dln kappa/dln rho", &
                  abs(dr - (ol_plus - ol_minus)/(2.0d0*h))/max(1.0d0, abs(dr)), 1.0d-8, &
                  ierr == 0 .and. got)
+            call conductive_fade_check(cond, f)
          end subroutine conductive_low_density_check
+
+! bug_sweep M299: below the table conduction fades out between log R = 0
+! and log R = -1 instead of stopping at log R = 0. At log T 3.6 (log R =
+! log rho + 7.2): 1/kappa_c continuous across log R = 0 (log rho -7.2,
+! +-1e-9), its slopes in rho and T against centred differences inside
+! the fade (log R -0.5), 1/kappa_c small near its end (log R -0.999, a
+! fade of 3e-6) and no conduction below log R = -1 (log R -1.1).
+         subroutine conductive_fade_check(cond, f)
+            use opacity_tables, only: conductive_table_set
+            use conductive_opacity, only: compute_conductive_opacity
+            type(conductive_table_set), intent(in) :: cond
+            real(dp), intent(in) :: f(3)
+            real(dp), parameter :: logt = 3.6d0, x = 0.7d0, z = 0.02d0, h = 1.0d-5
+            real(dp) :: o, ol, dr, dt, above, below, olp, olm, olpt, olmt, err, edge
+            logical :: got, got_all, gone
+            character(len=512) :: msg
+            integer :: ierr, k
+            ierr = 0
+            got_all = .true.
+            call compute_conductive_opacity(cond, -7.2d0 + 1.0d-9, logt, x, z, above, ol, dr, dt, &
+                 f, got, msg, k)
+            ierr = ierr + k
+            got_all = got_all .and. got
+            call compute_conductive_opacity(cond, -7.2d0 - 1.0d-9, logt, x, z, below, ol, dr, dt, &
+                 f, got, msg, k)
+            ierr = ierr + k
+            got_all = got_all .and. got
+            err = abs(above/below - 1.0d0)
+            call compute_conductive_opacity(cond, -7.7d0 + h, logt, x, z, o, olp, dr, dt, f, got, msg, k)
+            ierr = ierr + k
+            call compute_conductive_opacity(cond, -7.7d0 - h, logt, x, z, o, olm, dr, dt, f, got, msg, k)
+            ierr = ierr + k
+            call compute_conductive_opacity(cond, -7.7d0, logt + h, x, z, o, olpt, dr, dt, f, got, msg, k)
+            ierr = ierr + k
+            call compute_conductive_opacity(cond, -7.7d0, logt - h, x, z, o, olmt, dr, dt, f, got, msg, k)
+            ierr = ierr + k
+            call compute_conductive_opacity(cond, -7.7d0, logt, x, z, o, ol, dr, dt, f, got, msg, k)
+            ierr = ierr + k
+            got_all = got_all .and. got
+            err = max(err, abs(dr - (olp - olm)/(2.0d0*h))/max(1.0d0, abs(dr)), &
+                 abs(dt - (olpt - olmt)/(2.0d0*h))/max(1.0d0, abs(dt)))
+            call compute_conductive_opacity(cond, -8.199d0, logt, x, z, edge, ol, dr, dt, &
+                 f, got, msg, k)
+            ierr = ierr + k
+            got_all = got_all .and. got .and. edge > 1.0d5*below
+            call compute_conductive_opacity(cond, -8.3d0, logt, x, z, o, ol, dr, dt, f, gone, msg, k)
+            ierr = ierr + k
+            call report("Potekhin conduction fades out below log R = 0 (M299)", err, 1.0d-6, &
+                 ierr == 0 .and. got_all .and. .not. gone)
+         end subroutine conductive_fade_check
 
 ! A gas without free electrons (X = 1, Z = 0, hydrogen neutral) does
 ! not conduct: no conductive opacity (got false), ierr 0 and a finite
