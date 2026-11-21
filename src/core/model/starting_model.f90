@@ -25,7 +25,7 @@ module starting_model
            max_convective_zones, max_radiative_zones
       use control_slots, only: ichi_dm_max, ichi_dp_env_max
       use envelope_integration, only: atm_get, envint_step_config, fixed_envint_step, &
-           ambient_log10_teff
+           ambient_log10_teff, leave_table_outside_point
       use envelope_refit, only: append_envelope_points
       use core_messages, only: core_log, core_report, log_new_interior_points, &
            message_length, unwritten_line
@@ -976,6 +976,9 @@ subroutine integrate_envelope_to_new_fit(s, sm, ierr)
       else
          spot_adjusted_log_teff = s%log_Teff
       end if
+! the model's own surface: gray where the working table does not cover
+! it (bug_sweep M321)
+      call leave_table_outside_point(s, spot_adjusted_log_teff, log10_gravity)
       call atm_get(s, shell_luminosity_lsun,point_pressure_rotation_factor, &
            point_temperature_rotation_factor,log10_gravity, &
            log10_radius,spot_adjusted_log_teff, &

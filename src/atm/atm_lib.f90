@@ -16,6 +16,10 @@
 !     atm_leaves_table, atm_reenters_table, atm_note_choice_switch
 !                          when the star layer replaces a table by the
 !                          gray relation and returns to it, and the note
+!     atm_table_covers, atm_note_point_outside
+!                          whether a choice's table gives the surface at
+!                          a point (the Allard tables' range and rows),
+!                          and the note when it does not
 !     ttau_log10_temperature, ttau_start_log10_temperature,
 !     ttau_photosphere_x_limit, hsra_t_tau_offset
 !                          the analytic T-tau relations (t_tau_relations)
@@ -40,7 +44,7 @@ module atm_lib
       use atm_messages, only: report_surface_pressure_outside, report_table_spline_failure, &
            report_allard_teff_above, report_allard_gravity_outside, report_allard_teff_below, &
            report_allard_gravity_outside_row, report_polint_failure, report_unknown_choice, &
-           report_table_not_read, report_not_a_table, note_choice_switch
+           report_table_not_read, report_not_a_table, note_choice_switch, note_point_outside
       implicit none
       private
       public :: atm_init, atm_get_surface_pt, atm_allard_teff_max
@@ -49,6 +53,7 @@ module atm_lib
            atm_castelli_kurucz, atm_last_choice, atm_choice_is_known, atm_choice_is_tabulated, &
            atm_choice_name
       public :: atm_leaves_table, atm_reenters_table, atm_note_choice_switch
+      public :: atm_table_covers, atm_note_point_outside
       public :: ttau_log10_temperature, ttau_start_log10_temperature, &
            ttau_photosphere_x_limit, hsra_t_tau_offset
 
@@ -206,15 +211,23 @@ pure function atm_allard_teff_max() result(log_teff_max)
 end function atm_allard_teff_max
 
 !----------------------------------------------------------------------
-! atm_leaves_table, atm_reenters_table, atm_note_choice_switch
+! atm_leaves_table, atm_reenters_table, atm_note_choice_switch,
+! atm_table_covers, atm_note_point_outside
 !----------------------------------------------------------------------
 ! The star layer's switch of its working choice (star%atm_choice_in_use,
 ! core/structure/surface_boundary.f90): a table whose choice has a gray
 ! switch (has_gray_switch: Kurucz, Allard) hands the surface over to the
-! Eddington gray relation at and above its switch's log Teff, and takes
-! it back below: kurucz_gray_switch_log_teff for the Kurucz table, the
-! last log Teff read for the Allard tables. Neither holds for any other
-! choice.
+! Eddington gray relation at and above its switch's log Teff
+! (atm_leaves_table): kurucz_gray_switch_log_teff for the Kurucz table,
+! the last log Teff read for the Allard tables. atm_table_covers says
+! whether the table of a choice gives the surface at (log Teff, log g):
+! false only for an Allard point that atm_get_surface_pt would refuse as
+! lookup_failed (log Teff at or above the tables' log_teff_max, log g
+! outside their range, or off a stencil row's log g); it prints nothing.
+! A run returns to the table (atm_reenters_table) when log Teff is below
+! the switch and the table covers the point (bug_sweep M321: one test
+! for leaving and returning, so that a point outside the tables in log g
+! stays gray). None of them holds for a choice without a gray switch.
 pure logical function atm_leaves_table(atm_choice, log10_teff)
       integer, intent(in) :: atm_choice
       real(dp), intent(in) :: log10_teff
@@ -222,12 +235,26 @@ pure logical function atm_leaves_table(atm_choice, log10_teff)
       if (has_gray_switch(atm_choice)) atm_leaves_table = log10_teff >= gray_switch_log_teff(atm_choice)
 end function atm_leaves_table
 
-pure logical function atm_reenters_table(atm_choice, log10_teff)
+pure logical function atm_reenters_table(atm_choice, log10_teff, log10_gravity)
       integer, intent(in) :: atm_choice
-      real(dp), intent(in) :: log10_teff
+      real(dp), intent(in) :: log10_teff, log10_gravity
       atm_reenters_table = .false.
-      if (has_gray_switch(atm_choice)) atm_reenters_table = log10_teff < gray_switch_log_teff(atm_choice)
+      if (has_gray_switch(atm_choice)) atm_reenters_table = &
+           log10_teff < gray_switch_log_teff(atm_choice) .and. &
+           atm_table_covers(atm_choice, log10_teff, log10_gravity)
 end function atm_reenters_table
+
+pure logical function atm_table_covers(atm_choice, log10_teff, log10_gravity)
+      integer, intent(in) :: atm_choice
+      real(dp), intent(in) :: log10_teff, log10_gravity
+      type(allard_lookup_result) :: lookup
+      atm_table_covers = .true.
+      if (atm_choice /= atm_allard .or. .not. allard_tables%loaded) return
+      call interpolate_allard_surface(allard_tables, installed_settings%allard_use_tau100, &
+           log10_teff, log10_gravity, lookup)
+      atm_table_covers = .not. (lookup%teff_above .or. lookup%gravity_outside .or. &
+           lookup%row_outside > 0)
+end function atm_table_covers
 
 ! the log Teff of a choice's gray switch
 pure real(dp) function gray_switch_log_teff(atm_choice)
@@ -246,6 +273,15 @@ subroutine atm_note_choice_switch(from_choice, to_choice, log10_teff)
       real(dp), intent(in) :: log10_teff
       call note_choice_switch(from_choice, to_choice, log10_teff, allard_tables%log_teff_last)
 end subroutine atm_note_choice_switch
+
+! the note of a switch from atm_choice to the gray atmosphere at a point
+! its table does not cover (atm_table_covers false), with the reason
+! (atm_messages' note_point_outside)
+subroutine atm_note_point_outside(atm_choice, log10_teff, log10_gravity)
+      integer, intent(in) :: atm_choice
+      real(dp), intent(in) :: log10_teff, log10_gravity
+      call note_point_outside(atm_choice, log10_teff, log10_gravity)
+end subroutine atm_note_point_outside
 
 !======================================================================
 ! Sources: the F77's SETUPS (the table loads, by KTTAU), ENVINT (the

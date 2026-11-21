@@ -7,9 +7,13 @@
 ! star's controls and atm_choice_in_use, calls the star-blind kernel
 ! (envelope_integration_kernel.f90, whose integrands in
 ! envelope_integrands.f90 call the eos and kap facades, through numerics'
-! bsstep), applies the integration's two effects on the star
-! (star%photosphere_logP, and the gray atmosphere after a failed Allard
-! lookup), and reports the kernel's events (report_envint_events). The
+! bsstep), applies the integration's effect on the star
+! (star%photosphere_logP), and reports the kernel's events
+! (report_envint_events). leave_table_outside_point is the model-point
+! callers' test before atm_get (read_starting_model,
+! build_stitched_model, rebuild_envelope): a surface the working
+! table does not cover makes the gray atmosphere the working choice
+! (bug_sweep M321; compute_surface_boundary tests its triangle itself). The
 ! points it integrates go to the star's env_points, atm_points and
 ! atm_point. The tables and their surface lookups are atm's. The helpers fixed_envint_step,
 ! surface_log10_radius_cm and ambient_log10_teff serve atm_get's callers
@@ -22,7 +26,7 @@ module envelope_integration
       implicit none
       private
       public :: atm_get, fixed_envint_step, &
-           surface_log10_radius_cm, ambient_log10_teff
+           surface_log10_radius_cm, ambient_log10_teff, leave_table_outside_point
 ! the vertex record atm_get takes (the kernel's), for its caller
       public :: fitting_vertex
 
@@ -93,17 +97,17 @@ end function ambient_log10_teff
 ! compute_surface_boundary fills from the star's triangle and stores
 ! back): the integration writes its fitting point and stored envelope
 ! state. atm_steps and env_steps, when present, replace the controls'
-! step sizes for this call. ierr is the kernel's.
+! step sizes for this call. ierr is the kernel's: a tabulated surface
+! outside its table is an error (the callers test it first:
+! leave_table_outside_point, compute_surface_boundary).
 !   star reads: none
-!   star writes: atm_choice_in_use, atm_point, atm_points, env_points,
-!     photosphere_logP
+!   star writes: atm_point, atm_points, env_points, photosphere_logP
 subroutine atm_get(s, luminosity_linear, pressure_rotation_factor, &
      temperature_rotation_factor, log10_gravity, log10_radius, log10_teff, &
      hydrogen_fraction, metal_fraction, surface_composition, &
      log10_pressure_limit, saha_iterations, ierr, vertex, atm_steps, env_steps)
       use envelope_integration_kernel, only: envint_config, envint_events, &
            integrate_envelope_atmosphere, no_photosphere_log10_pressure
-      use atm_lib, only: atm_eddington_gray
       type(star_info), intent(inout) :: s
       real(dp), intent(in) :: luminosity_linear, pressure_rotation_factor, &
            temperature_rotation_factor, log10_gravity, log10_radius, log10_teff
@@ -117,7 +121,6 @@ subroutine atm_get(s, luminosity_linear, pressure_rotation_factor, &
 
       type(envint_config) :: cfg
       type(envint_events) :: events
-      logical :: switched_to_gray
       real(dp) :: log10_photo_pressure
       integer :: vertex_index
 
@@ -137,23 +140,43 @@ subroutine atm_get(s, luminosity_linear, pressure_rotation_factor, &
            pressure_rotation_factor, temperature_rotation_factor, &
            log10_gravity, log10_radius, log10_teff, hydrogen_fraction, &
            metal_fraction, log10_pressure_limit, saha_iterations, &
-           s%env_points, s%atm_points, s%atm_point, switched_to_gray, &
+           s%env_points, s%atm_points, s%atm_point, &
            log10_photo_pressure, events, ierr, vertex)
 ! The kernel's notes, diagnostics and failure, with the vertex being
 ! fitted (0: none).
       vertex_index = 0
       if (present(vertex)) vertex_index = vertex%index
-      call report_envint_events(events, switched_to_gray, vertex_index)
+      call report_envint_events(events, vertex_index)
 
-! The integration's two effects on the star, applied here and only here
-! (the kernel never sees star_info): the photospheric pressure, when the
-! atmosphere finished, and the gray atmosphere after an Allard lookup
-! out of the tables' range, which stays the star's working choice until
-! switch_atmosphere_choice (surface_boundary) returns to the tables.
+! The integration's effect on the star, applied here and only here (the
+! kernel never sees star_info): the photospheric pressure, when the
+! atmosphere finished.
       if (log10_photo_pressure > no_photosphere_log10_pressure) &
            s%photosphere_logP = log10_photo_pressure
-      if (switched_to_gray) s%atm_choice_in_use = atm_eddington_gray
 end subroutine atm_get
+
+! ---------------------------------------------------------------
+! leave_table_outside_point
+! ---------------------------------------------------------------
+! The re-entry test of atm_get's model-point callers (read_starting_model,
+! build_stitched_model, rebuild_envelope), before they integrate at the
+! surface (log10_teff, log10_gravity) they pass atm_get: when the
+! working choice's table does not cover that point (atm_table_covers:
+! an Allard point above the tables in log Teff, outside them in log g,
+! or off a stencil row's log g), the Eddington gray atmosphere becomes
+! the working choice, with atm's note, to the terminal and the run log.
+! It stays the working choice until switch_atmosphere_choice
+! (surface_boundary) returns to the table (atm_reenters_table).
+!   star reads: none
+!   star writes: atm_choice_in_use
+subroutine leave_table_outside_point(s, log10_teff, log10_gravity)
+      use atm_lib, only: atm_table_covers, atm_note_point_outside, atm_eddington_gray
+      type(star_info), intent(inout) :: s
+      real(dp), intent(in) :: log10_teff, log10_gravity
+      if (atm_table_covers(s%atm_choice_in_use, log10_teff, log10_gravity)) return
+      call atm_note_point_outside(s%atm_choice_in_use, log10_teff, log10_gravity)
+      s%atm_choice_in_use = atm_eddington_gray
+end subroutine leave_table_outside_point
 
 ! ---------------------------------------------------------------
 ! The kernel's settings as the star's controls give them (envint_config):
@@ -204,40 +227,31 @@ end function envint_config_from_star
 
 ! ---------------------------------------------------------------
 ! The messages of one envelope integration (integrate_envelope_atmosphere
-! prints nothing): the switch to a gray atmosphere after a failed Allard
-! lookup, to the terminal and the run log; then the kernel's events in
-! order. The completed integrations' step counts and errors go to the
+! prints nothing): the kernel's events in order. The completed integrations' step counts and errors go to the
 ! run log with the solver diagnostics on; a starting optical depth past
 ! the photosphere goes to the run log; the integrations' failures (an
 ! atmosphere or an envelope out of steps, an atmosphere out of starting
-! densities, a failed Bulirsch-Stoer step) go to the terminal and the
-! run log, with the vertex being fitted (vertex, 0 when none). The fitted vertex (envint_vertex) has no line: the
+! densities, a failed Bulirsch-Stoer step, a surface outside the Allard
+! tables) go to the terminal and the run log, with the vertex being fitted (vertex, 0 when none). The fitted vertex (envint_vertex) has no line: the
 ! triangle's diagnostics (compute_surface_boundary's) list every vertex.
-subroutine report_envint_events(events, switched_to_gray, vertex)
+subroutine report_envint_events(events, vertex)
       use envelope_integration_kernel, only: envint_events, &
            envint_start_retry, envint_atmosphere_done, &
            envint_atmosphere_maxstp, envint_bsstep_limits, &
            envint_bsstep_failed, envint_vertex, envint_envelope_done, &
-           envint_envelope_maxstp, envint_start_exhausted
+           envint_envelope_maxstp, envint_start_exhausted, envint_table_outside
       use core_messages, only: core_report, core_log, message_length, &
            unwritten_line
       use run_messages, only: solver_diagnostics
       use numerics_lib, only: numerics_status_text, bsstep_max_extrap_order, &
            bsstep_max_stages, numerics_derivatives_failed, numerics_step_underflow
       type(envint_events), intent(in) :: events
-      logical, intent(in) :: switched_to_gray
       integer, intent(in) :: vertex
       character(len=message_length) :: lines(3)
       character(len=40) :: where
       character(len=60) :: from
       integer :: k
 
-      if (switched_to_gray) then
-         lines = unwritten_line
-         lines(1) = ' note: Allard table lookup out of range;' &
-              // ' switching to a gray atmosphere'
-         call core_report(lines)
-      end if
       where = ''
       if (vertex > 0) write(where,'(a,i0,a)') ' (vertex ', vertex, ')'
       do k = 1, events%num_events
@@ -317,6 +331,12 @@ subroutine report_envint_events(events, switched_to_gray, vertex)
                  ', still lies past the photosphere''s, ', e%values(2), ', after ', &
                  e%counts(1), ' starting densities (the last ', e%values(3), &
                  ' g/cm^3); run stopped'
+            call core_report(lines)
+         case (envint_table_outside)
+            write(lines,'(1x,a,a,a,f8.4,a,f8.4,a)') 'ERROR: envelope integration', &
+                 trim(where), ': the surface, log Teff =', e%values(1), ', log g =', &
+                 e%values(2), ', is outside the Allard tables, which its caller did not' &
+                 //' test (atm_table_covers); run stopped'
             call core_report(lines)
          end select
          end associate

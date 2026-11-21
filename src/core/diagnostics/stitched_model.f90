@@ -197,7 +197,7 @@ end subroutine allocate_stitched_arrays
 subroutine integrate_converged_envelope(s, ierr)
       use star_info_lib, only: i_h1, i_metals
       use envelope_integration, only: atm_get, envint_step_config, fixed_envint_step, &
-           surface_log10_radius_cm, ambient_log10_teff
+           surface_log10_radius_cm, ambient_log10_teff, leave_table_outside_point
       type(star_info), intent(inout) :: s
       integer, intent(out) :: ierr
       type(envint_step_config) :: atm_steps, env_steps
@@ -220,6 +220,9 @@ subroutine integrate_converged_envelope(s, ierr)
          ambient_log_teff = s%log_Teff
       end if
       ierr = 0
+! the model's own surface: gray where the working table does not cover
+! it (bug_sweep M321)
+      call leave_table_outside_point(s, ambient_log_teff, log10_gravity)
       call atm_get(s, surface_luminosity_lsun, s%fp_rot(s%nz), s%ft_rot(s%nz), &
            log10_gravity, log10_radius, ambient_log_teff, &
            s%xa(i_h1,s%nz), s%xa(i_metals,s%nz), s%xa(:,s%nz), &

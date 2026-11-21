@@ -60,13 +60,6 @@ old = 'call add_envint_event(events, envint_envelope_done, &'
 new = 'call add_envint_event(events, envint_atmosphere_done, &'
 
 [[mutation]]
-id = 'envelope-08'
-check = 'not switched to gray'
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = 'switched_to_gray = .false.'
-new = 'switched_to_gray = .true.'
-
-[[mutation]]
 id = 'envelope-09'
 check = 'photosphere at tau = 2/3'
 file = 'core/envelope/envelope_integration_kernel.f90'
@@ -285,8 +278,8 @@ new = 'call add_envint_event(events, envint_start_exhausted, counts=[max_start_t
 id = 'envelope-table-01'
 check = 'table: ierr = 0; no atmosphere points, no atmosphere event'
 file = 'core/envelope/envelope_integration_kernel.f90'
-old = '         st%tabulated_surface = .true.'
-new = '         st%tabulated_surface = .false.'
+old = '      st%tabulated_surface = .true.'
+new = '      st%tabulated_surface = .false.'
 
 [[mutation]]
 id = 'envelope-table-02'
@@ -303,32 +296,48 @@ old = 'st%y(2) = st%eqs%atm_point%log10_temperature'
 new = 'st%y(2) = st%eqs%atm_point%log10_temperature + 1.0d-6'
 
 [[mutation]]
-id = 'envelope-fallback-01'
-check = 'fallback: above the table: switched to gray, ierr = 0'
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = '         switched_to_gray = .true.'
-new = '         switched_to_gray = .false.'
-
-[[mutation]]
-id = 'envelope-fallback-02'
-check = "fallback: the integration is the gray atmosphere's"
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = 'st%eqs%atm_choice = atm_eddington_gray'
-new = 'st%eqs%atm_choice = 1'
-
-[[mutation]]
 id = 'envelope-driver-01'
 check = "atm_get: on the table: photosphere_logP the table's"
 file = 'core/envelope/envelope_integration.f90'
 old = 's%photosphere_logP = log10_photo_pressure'
 new = 's%photosphere_logP = 0.0d0'
 
+# bug_sweep M321: a surface outside the Allard tables is the kernel's
+# error; the model-point callers switch to gray first.
 [[mutation]]
-id = 'envelope-driver-02'
-check = 'atm_get: above the table: the choice in use is gray'
+id = 'envelope-m321-01'
+check = "outside the table: the kernel's error and its event"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'values=[st%eqs%log10_teff, st%eqs%log10_gravity])'
+new = 'values=[st%eqs%log10_gravity, st%eqs%log10_teff])'
+
+[[mutation]]
+id = 'envelope-m321-02'
+check = 'atm_get: above the table, untested: ierr 1, the choice kept'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'if (allard_lookup_failed) then'
+new = 'if (.false.) then'
+
+[[mutation]]
+id = 'envelope-m321-03'
+check = 'leave_table_outside_point: on the table, kept'
 file = 'core/envelope/envelope_integration.f90'
-old = 'if (switched_to_gray) s%atm_choice_in_use = atm_eddington_gray'
-new = 'if (.false.) s%atm_choice_in_use = atm_eddington_gray'
+old = 'if (atm_table_covers(s%atm_choice_in_use, log10_teff, log10_gravity)) return'
+new = 'if (.false.) return'
+
+[[mutation]]
+id = 'envelope-m321-04'
+check = 'leave_table_outside_point: above it, gray'
+file = 'core/envelope/envelope_integration.f90'
+old = 's%atm_choice_in_use = atm_eddington_gray'
+new = 's%atm_choice_in_use = s%atm_choice_in_use'
+
+[[mutation]]
+id = 'envelope-m321-05'
+check = "atm_get: then the gray atmosphere, the kernel's"
+file = 'core/envelope/envelope_integration.f90'
+old = 'cfg%atm_choice = s%atm_choice_in_use'
+new = 'cfg%atm_choice = 4'
 
 # bug_sweep M393: the envelope points keep 1/mu_e for the profile.
 [[mutation]]

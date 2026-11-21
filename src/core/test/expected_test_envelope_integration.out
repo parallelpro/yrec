@@ -7,7 +7,6 @@ envelope: dlog T/dlog P = grad                               0.0E+00  ok
 -- solve
 ierr = 0                                                     0.0E+00  ok
 events: atmosphere done, vertex, envelope done               3.0E+00  ok
-not switched to gray                                         0.0E+00  ok
 photosphere at tau = 2/3                                     5.6E-11  ok
 T = Teff at the photosphere                                  1.6E-11  ok
 photospheric P = the last atmosphere point's                 0.0E+00  ok
@@ -48,10 +47,13 @@ table: ierr = 0; no atmosphere points, no atmosphere event   0.0E+00  ok
 table: the surface point is the table's                      2.7E-09  ok
 table: the envelope starts at the surface point              0.0E+00  ok
 atm_get_surface_pt: log Teff = 3.863323 is above the Allard tables (log Teff 3.575731 to 3.860892)
-fallback: above the table: switched to gray, ierr = 0        0.0E+00  ok
-fallback: the integration is the gray atmosphere's           0.0E+00  ok
+outside the table: the kernel's error and its event          1.0E+00  ok
+leave_table_outside_point: on the table, kept                4.0E+00  ok
 atm_get: on the table: photosphere_logP the table's          2.7E-09  ok
 atm_get_surface_pt: log Teff = 3.863323 is above the Allard tables (log Teff 3.575731 to 3.860892)
- note: Allard table lookup out of range; switching to a gray atmosphere
-atm_get: above the table: the choice in use is gray          0.0E+00  ok
+ ERROR: envelope integration: the surface, log Teff =  3.8633, log g =  4.4396, is outside the Allard tables, which its caller did not test (atm_table_covers); run stopped
+atm_get: above the table, untested: ierr 1, the choice kept  1.0E+00  ok
+note: log Teff = 3.863, log g = 4.440 is outside the Allard tables: switching to a gray atmosphere
+leave_table_outside_point: above it, gray                    0.0E+00  ok
+atm_get: then the gray atmosphere, the kernel's              0.0E+00  ok
 test_envelope_integration: done

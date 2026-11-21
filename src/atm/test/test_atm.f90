@@ -644,14 +644,14 @@ subroutine facade_checks()
 ! the switch to gray and back: Kurucz at log Teff 3.95, Allard at its
 ! last log Teff, never for the others
       holds = atm_leaves_table(atm_kurucz, 3.95d0) .and. .not. atm_leaves_table(atm_kurucz, 3.9499d0)
-      holds = holds .and. atm_reenters_table(atm_kurucz, 3.9499d0) .and. &
-           .not. atm_reenters_table(atm_kurucz, 3.95d0)
+      holds = holds .and. atm_reenters_table(atm_kurucz, 3.9499d0, 4.5d0) .and. &
+           .not. atm_reenters_table(atm_kurucz, 3.95d0, 4.5d0)
       holds = holds .and. atm_leaves_table(atm_allard, atm_allard_teff_max()) .and. &
-           atm_reenters_table(atm_allard, atm_allard_teff_max() - 1.0d-6)
+           atm_reenters_table(atm_allard, atm_allard_teff_max() - 1.0d-6, 4.5d0)
       do choice = 0, atm_last_choice
          if (choice == atm_kurucz .or. choice == atm_allard) cycle
          holds = holds .and. .not. atm_leaves_table(choice, 9.0d0) .and. &
-              .not. atm_reenters_table(choice, 0.0d0)
+              .not. atm_reenters_table(choice, 0.0d0, 4.5d0)
       end do
       call report_true("atm_choices: Kurucz and Allard switch to gray at their limit, the rest never", holds)
 ! the terminal's note of each switch (pinned)
@@ -692,6 +692,29 @@ subroutine allard_facade_checks()
       call atm_get_surface_pt(atm_allard, 3.9d0, log_g, log_p, log_t, failed, ierr)
       call report_true("atm_get_surface_pt: below the Allard tables ierr 1, off a row's log g failed", &
            holds .and. log_g > 0.0d0 .and. ierr == 0 .and. failed .and. log_p == 7.0d0)
+! bug_sweep M321: one test of the point for leaving the tables and for
+! returning to them. A model at log Teff 3.7, log g 4.5 re-enters
+! (atm_reenters_table) and the table covers the vertices of a triangle
+! about it (atm_table_covers); a model inside in log Teff and below the
+! tables in log g does neither, nor one off a stencil row's log g (the
+! point above); at the tables' last log Teff the table covers the point
+! but the run does not re-enter (the switch's edge); Kurucz's re-entry
+! and coverage ignore log g.
+      holds = atm_reenters_table(atm_allard, 3.7d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.69d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.71d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.7d0, 4.6d0)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0) &
+           .and. .not. atm_table_covers(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, 3.9d0, log_g) .and. &
+           .not. atm_table_covers(atm_allard, 3.9d0, log_g)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, atm_allard_teff_max(), 4.5d0) &
+           .and. atm_table_covers(atm_allard, atm_allard_teff_max(), 4.5d0)
+      holds = holds .and. atm_reenters_table(atm_kurucz, 3.7d0, -5.0d0) .and. &
+           atm_table_covers(atm_kurucz, 3.7d0, -5.0d0)
+      call report_true("atm_reenters_table, atm_table_covers: a model and its triangle (M321)", holds)
+! the note of a switch at a point the tables do not cover (pinned)
+      call atm_note_point_outside(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0)
 end subroutine allard_facade_checks
 
 end program test_atm
