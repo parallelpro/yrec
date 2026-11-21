@@ -68,14 +68,6 @@
 !               error, not envelope_termination, and an
 !               envint_bsstep_failed event with bsstep's
 !               numerics_derivatives_failed and that code.
-!   gray photosphere  envelope_integration's gray_photosphere (the
-!               accretion surface after a failed Allard lookup, O19) at
-!               the test's Teff and g: ierr = 0; its log P is the
-!               kernel's gray photospheric pressure with the star's
-!               settings (within 1e-10 dex), and T = Teff (relative
-!               1e-6); the star's atmosphere point, atmosphere points,
-!               photospheric pressure and atmosphere choice are left as
-!               they were.
 !   table       a tabulated surface, on a synthetic file in the Allard
 !               layout that the program writes and atm_init reads (log P
 !               a polynomial in log Teff and log g, 4000 to 7000 K, log g
@@ -83,13 +75,18 @@
 !               event); the surface point is the table's (log P within
 !               1e-7 of the polynomial, the file's digits; log T = log
 !               Teff), and the envelope starts there. A surface above the
-!               table (7300 K): the kernel switches to gray, and the
-!               integration is the gray atmosphere's, bit for bit.
-!               Through atm_get: on the table the star's photospheric
-!               pressure is the table's and its choice in use stays;
-!               above it the choice in use becomes gray. (atm's and
-!               core's lines for the point above the table are part of
-!               the report.)
+!               table (7300 K) is the kernel's error (ierr 1 and an
+!               envint_table_outside event with the point; bug_sweep
+!               M321). Through atm_get: on the table the star's
+!               photospheric pressure is the table's and its choice in
+!               use stays. The model-point callers' test,
+!               leave_table_outside_point: on the table the choice stays;
+!               above it the choice becomes gray (with atm's note), and
+!               atm_get then integrates the gray atmosphere, bit for bit
+!               the kernel's; above the table without that test atm_get
+!               returns the kernel's error and leaves the choice. (atm's
+!               and core's lines for the point above the table are part
+!               of the report.)
 !
 ! Usage: test_envelope_integration [DECK.inlist]   (run with YREC_INPUT
 ! and YREC_START set and YREC_OUTPUT pointing at a directory the deck
@@ -115,7 +112,7 @@ program test_envelope_integration
            max_start_tries, envint_start_retry, envint_start_exhausted, &
            envint_atmosphere_done, envint_atmosphere_maxstp, &
            envint_bsstep_limits, envint_bsstep_failed, envint_vertex, &
-           envint_envelope_done, envint_envelope_maxstp
+           envint_envelope_done, envint_envelope_maxstp, envint_table_outside
       use atm_lib, only: atm_eddington_gray, atm_allard, hsra_t_tau_offset, &
            ttau_photosphere_x_limit, atm_init, atm_settings_t, atm_table_paths_t
       use numerics_lib, only: numerics_bad_input, numerics_step_underflow, &
@@ -123,7 +120,7 @@ program test_envelope_integration
       use physical_constants, only: ln10, cgl, c4pil, csigl
       use rescaling_kernels, only: compute_envelope_mixture
       use settings_install, only: install_surface_mixture_settings
-      use envelope_integration, only: gray_photosphere, atm_get
+      use envelope_integration, only: atm_get, leave_table_outside_point
       implicit none
 ! the test's star (star_info_lib declares no instance); static, as it
 ! is too large for the stack
@@ -148,7 +145,6 @@ program test_envelope_integration
       real(dp) :: log10_photo_pressure
 ! the vertex the integrations fit (vertex 1)
       type(fitting_vertex) :: vertex
-      logical :: switched_to_gray
       character(len=512) :: deck
       integer :: ierr, nfail
 
@@ -170,6 +166,8 @@ program test_envelope_integration
       call check_solve()
       write(*,'(a)') '-- depths'
       call check_atmosphere_depths()
+      write(*,'(a)') '-- atmosphere columns'
+      call check_atmosphere_columns()
       write(*,'(a)') '-- reference'
       call check_atmosphere_steps()
       call check_envelope_steps()
@@ -179,8 +177,6 @@ program test_envelope_integration
       call check_start_retry()
       write(*,'(a)') '-- errors'
       call check_errors()
-      write(*,'(a)') '-- gray photosphere'
-      call check_gray_photosphere()
       write(*,'(a)') '-- table'
       call check_table_surface()
       if (nfail > 0) then
@@ -290,7 +286,7 @@ subroutine integrate(cfg, teff, gravity)
       call integrate_envelope_atmosphere(work, 1.0_dp, 1.0_dp, 1.0_dp, &
            surface_gravity, log10_radius_surface, surface_teff, x_surface, &
            z_surface, 0.0_dp, saha_iterations, env_points, atm_points, &
-           atm_point, switched_to_gray, log10_photo_pressure, events, ierr, &
+           atm_point, log10_photo_pressure, events, ierr, &
            vertex)
 end subroutine integrate
 
@@ -379,7 +375,6 @@ subroutine check_solve()
            event_kind(1) == envint_atmosphere_done .and. &
            event_kind(2) == envint_vertex .and. &
            event_kind(3) == envint_envelope_done)
-      call report('not switched to gray', 0.0_dp, .not. switched_to_gray)
       dtau = abs(atm_point%log10_tau - log10(2.0_dp/3.0_dp))
       call report('photosphere at tau = 2/3', dtau, dtau <= base_cfg%tolerance_fraction)
       dteff = abs(10.0_dp**(atm_point%log10_temperature - log10_teff) - 1.0_dp)
@@ -437,6 +432,76 @@ subroutine check_atmosphere_depths()
       call report('depth: each step is dtau over the mean rho kappa', worst, &
            atm_points%num_atm_points > 2 .and. worst <= 1.0e-6_dp)
 end subroutine check_atmosphere_depths
+
+! ---------------------------------------------------------------
+! bug_sweep M405 and M393: each stored atmosphere point's columns are
+! the physics of that point. The integrands at the stored log P and at
+! the log tau of the stored log T (Eddington T(tau)) give again its
+! density, opacity, the opacity and density derivatives, c_P, grad_ad,
+! Gamma_1 and 1/mu_e, to the solvers' round-off (the integration stores
+! the evaluation take_bulirsch_stoer_step makes at the accepted point,
+! not a trial point of the step). (1/mu_e is the EOS's: about 4e-4 at
+! the top of this model's atmosphere, and 0 from about log T 3.69 down
+! to the photosphere, where OPAL's 1/mu_e, backed out of its density,
+! is not positive and eos clamps it to 0.)
+subroutine check_atmosphere_columns()
+      use envelope_integrands, only: gamma1_from_eos_derivatives
+      type(point_physics) :: pt
+      type(atmosphere_point_state) :: point
+      real(dp) :: y(1), dydx(1), worst, gamma1, x, worst_gradient, worst_gray
+      integer :: k, saha_iterations, jerr
+
+      call integrate(base_cfg)
+      worst = 0.0_dp
+      worst_gradient = 0.0_dp
+      worst_gray = 0.0_dp
+      do k = 1, atm_points%num_atm_points
+         y(1) = atm_points%atmo_log10_pressure(k)
+         saha_iterations = 0
+         x = log10_tau_of(atm_points%atmo_log10_temperature(k))
+         call compute_atmosphere_derivs(x, &
+              y, dydx, 1.0_dp, log10_gravity, .true., .true., log10_teff, x_surface, &
+              z_surface, saha_iterations, atm_eddington_gray, base_cfg%hsra_log_t_offset, &
+              composition, point, pt, jerr)
+         if (jerr /= 0) call die('check_atmosphere_columns')
+         gamma1 = gamma1_from_eos_derivatives(pt%dlnrho_dlnp, pt%dlnrho_dlnt, &
+              pt%specific_heat_cp, point%log10_pressure, point%log10_density, &
+              point%log10_temperature)
+! M360: nabla is d log T/d log P along the gray T(tau), (tau/(4 (tau +
+! 2/3)))/(d log P/d log tau), which is grad_rad for this surface
+         worst_gradient = max(worst_gradient, relative(10.0_dp**x/(4.0_dp*(10.0_dp**x + &
+              2.0_dp/3.0_dp))/dydx(1), atm_points%atmo_gradients(2,k)))
+         worst_gray = max(worst_gray, relative(atm_points%atmo_gradients(1,k), &
+              atm_points%atmo_gradients(2,k)))
+         worst = max(worst, &
+              abs(pt%log10_density - atm_points%atmo_log10_density(k)), &
+              relative(pt%opacity, atm_points%atmo_opacity(k)), &
+              relative(pt%dlnkap_dlnrho, atm_points%atmo_dlnkap_dlnrho(k)), &
+              relative(pt%dlnkap_dlnt, atm_points%atmo_dlnkap_dlnt(k)), &
+              relative(pt%dlnrho_dlnt, atm_points%atmo_dlnrho_dlnt(k)), &
+              relative(pt%specific_heat_cp, atm_points%atmo_specific_heat_cp(k)), &
+              relative(pt%adiabatic_gradient, atm_points%atmo_gradients(3,k)), &
+              relative(gamma1, atm_points%atmo_gamma1(k)), &
+              relative(pt%electron_mean_weight_inverse, &
+                 atm_points%atmo_electron_mean_weight_inverse(k)))
+      end do
+      call report('atmosphere: each point''s columns are its own physics', worst, &
+           atm_points%num_atm_points > 2 .and. worst <= 1.0e-9_dp)
+      call report('atmosphere: nabla = d log T/d log P of the T(tau) (M360)', worst_gradient, &
+           atm_points%num_atm_points > 2 .and. worst_gradient <= 1.0e-9_dp)
+      call report('atmosphere: gray nabla = grad_rad (M360)', worst_gray, &
+           atm_points%num_atm_points > 2 .and. worst_gray <= 1.0e-6_dp)
+end subroutine check_atmosphere_columns
+
+! |a/b - 1|, or |a - b| where b is 0
+real(dp) function relative(a, b)
+      real(dp), intent(in) :: a, b
+      if (b == 0.0_dp) then
+         relative = abs(a - b)
+      else
+         relative = abs(a/b - 1.0_dp)
+      end if
+end function relative
 
 ! ---------------------------------------------------------------
 ! Each atmosphere step of the last solve against RK4 between its ends,
@@ -753,38 +818,6 @@ subroutine check_errors()
 end subroutine check_errors
 
 ! ---------------------------------------------------------------
-! gray_photosphere against the kernel's gray integration with the
-! star's settings, and the star's integration state it must not touch.
-subroutine check_gray_photosphere()
-      real(dp) :: log10_pressure, log10_temperature, dteff
-      real(dp), parameter :: unset = -7.0_dp
-      logical :: untouched
-
-      call integrate(base_cfg)
-      star%log_total_mass = log10_star_mass
-      star%log_L_lsun = 0.0_dp
-      star%atm_choice_in_use = atm_eddington_gray
-      star%atm_point%log10_pressure = unset
-      star%atm_point%log10_temperature = unset
-      star%atm_points%num_atm_points = -1
-      star%photosphere_logP = unset
-      call gray_photosphere(star, log10_teff, log10_gravity, x_surface, z_surface, &
-           composition, log10_pressure, log10_temperature, ierr)
-      call report('gray photosphere: ierr = 0', real(ierr, dp), ierr == 0)
-      call report('gray photosphere: log P = the kernel''s', &
-           abs(log10_pressure - log10_photo_pressure), &
-           abs(log10_pressure - log10_photo_pressure) <= 1.0e-10_dp)
-      dteff = abs(10.0_dp**(log10_temperature - log10_teff) - 1.0_dp)
-      call report('gray photosphere: T = Teff', dteff, dteff <= 1.0e-6_dp)
-      untouched = star%atm_point%log10_pressure == unset .and. &
-           star%atm_point%log10_temperature == unset .and. &
-           star%atm_points%num_atm_points == -1 .and. &
-           star%photosphere_logP == unset .and. &
-           star%atm_choice_in_use == atm_eddington_gray
-      call report('gray photosphere: the star''s atmosphere untouched', 0.0_dp, untouched)
-end subroutine check_gray_photosphere
-
-! ---------------------------------------------------------------
 ! log P of the synthetic table at (log Teff, log g): cubic in log g and
 ! quadratic in log Teff, which the Allard lookup's 4-point Lagrange
 ! interpolations reproduce; about the solar photosphere's 5.0.
@@ -820,16 +853,15 @@ subroutine write_synthetic_table(path)
 end subroutine write_synthetic_table
 
 ! ---------------------------------------------------------------
-! A tabulated surface and the fallback to gray above the table, in the
-! kernel and through atm_get.
+! A tabulated surface, and a surface above the table: the kernel's
+! error, the model-point callers' switch to gray, and atm_get.
 subroutine check_table_surface()
       character(len=*), parameter :: table_path = 'synthetic_allard_surface.all'
       real(dp), parameter :: unset = -7.0_dp
       type(atm_settings_t) :: settings
       type(envint_config) :: cfg
-      type(fitting_vertex) :: fallback_vertex
-      real(dp) :: expected, off, hot_log10_teff, fallback_pressure, fit_pressure
-      integer :: n, fallback_points, saha_iterations
+      real(dp) :: expected, off, hot_log10_teff, gray_pressure, fit_pressure, table_pressure
+      integer :: n, saha_iterations
 
       call write_synthetic_table(table_path)
       settings%atm_choice = atm_allard
@@ -843,7 +875,7 @@ subroutine check_table_surface()
       call report('table: ierr = 0; no atmosphere points, no atmosphere event', &
            real(ierr, dp), ierr == 0 .and. atm_points%num_atm_points == 0 .and. &
            events%num_events == 2 .and. event_kind(1) == envint_vertex .and. &
-           event_kind(2) == envint_envelope_done .and. .not. switched_to_gray)
+           event_kind(2) == envint_envelope_done)
       expected = synthetic_log10_pressure(log10_teff, log10_gravity)
       off = abs(atm_point%log10_pressure - expected)
       call report('table: the surface point is the table''s', &
@@ -858,24 +890,20 @@ subroutine check_table_surface()
            env_points%env_log10_mass(max(n, 1)) == 0.0_dp)
       fit_pressure = vertex%log10_pressure
 
-! Above the table: the kernel's fallback, against the gray atmosphere at
-! the same surface.
+! Above the table: the kernel's error (its callers test the point
+! first, bug_sweep M321); the gray atmosphere at the same surface.
       hot_log10_teff = log10(7300.0_dp)
       call integrate(cfg, teff=hot_log10_teff)
-      call report('fallback: above the table: switched to gray, ierr = 0', real(ierr, dp), &
-           ierr == 0 .and. switched_to_gray .and. event_kind(1) == envint_atmosphere_done)
-      fallback_pressure = log10_photo_pressure
-      fallback_points = atm_points%num_atm_points
-      fallback_vertex = vertex
+      call report('outside the table: the kernel''s error and its event', real(ierr, dp), &
+           ierr == 1 .and. events%num_events == 1 .and. &
+           event_kind(1) == envint_table_outside .and. &
+           events%event(1)%values(1) == hot_log10_teff .and. &
+           events%event(1)%values(2) == log10_gravity .and. &
+           atm_points%num_atm_points == 0)
       cfg%atm_choice = atm_eddington_gray
       call integrate(cfg, teff=hot_log10_teff)
-      call report('fallback: the integration is the gray atmosphere''s', &
-           abs(fallback_pressure - log10_photo_pressure), ierr == 0 .and. &
-           .not. switched_to_gray .and. fallback_pressure == log10_photo_pressure .and. &
-           fallback_points == atm_points%num_atm_points .and. &
-           fallback_vertex%log10_pressure == vertex%log10_pressure .and. &
-           fallback_vertex%log10_temperature == vertex%log10_temperature .and. &
-           fallback_vertex%log10_radius == vertex%log10_radius)
+      if (ierr /= 0) call die('the gray atmosphere above the table')
+      gray_pressure = log10_photo_pressure
 
 ! Through atm_get, on a star whose choice in use is the table; the
 ! guess at the fitting point's pressure is the kernel's fitting point.
@@ -884,6 +912,9 @@ subroutine check_table_surface()
       star%atm_choice_in_use = atm_allard
       star%photosphere_logP = unset
       saha_iterations = 0
+      call leave_table_outside_point(star, log10_teff, log10_gravity)
+      call report('leave_table_outside_point: on the table, kept', &
+           real(star%atm_choice_in_use, dp), star%atm_choice_in_use == atm_allard)
       call atm_get(star, 1.0_dp, 1.0_dp, 1.0_dp, log10_gravity, log10_radius_surface, &
            log10_teff, x_surface, z_surface, composition, fit_pressure, saha_iterations, &
            ierr)
@@ -891,13 +922,22 @@ subroutine check_table_surface()
       call report('atm_get: on the table: photosphere_logP the table''s', &
            off, ierr == 0 .and. off <= 1.0e-7_dp .and. star%atm_choice_in_use == atm_allard &
            .and. star%atm_points%num_atm_points == 0)
+      table_pressure = star%photosphere_logP
       call atm_get(star, 1.0_dp, 1.0_dp, 1.0_dp, log10_gravity, log10_radius_surface, &
            hot_log10_teff, x_surface, z_surface, composition, fit_pressure, &
            saha_iterations, ierr)
-      call report('atm_get: above the table: the choice in use is gray', &
-           real(star%atm_choice_in_use, dp), ierr == 0 .and. &
-           star%atm_choice_in_use == atm_eddington_gray .and. &
-           star%photosphere_logP == fallback_pressure)
+      call report('atm_get: above the table, untested: ierr 1, the choice kept', &
+           real(ierr, dp), ierr == 1 .and. star%atm_choice_in_use == atm_allard .and. &
+           star%photosphere_logP == table_pressure)
+      call leave_table_outside_point(star, hot_log10_teff, log10_gravity)
+      call report('leave_table_outside_point: above it, gray', &
+           real(star%atm_choice_in_use, dp), star%atm_choice_in_use == atm_eddington_gray)
+      call atm_get(star, 1.0_dp, 1.0_dp, 1.0_dp, log10_gravity, log10_radius_surface, &
+           hot_log10_teff, x_surface, z_surface, composition, fit_pressure, &
+           saha_iterations, ierr)
+      call report('atm_get: then the gray atmosphere, the kernel''s', &
+           abs(star%photosphere_logP - gray_pressure), ierr == 0 .and. &
+           star%photosphere_logP == gray_pressure)
 
 ! The run's own settings again (no table).
       settings%atm_choice = atm_eddington_gray

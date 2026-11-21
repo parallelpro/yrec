@@ -83,7 +83,7 @@ kap calls numerics_lib (`interp`, `lagrange4`, the splines, `locate`, `findex`, 
   - OPAL 1995's low-X, low-T corner (X < 0.2, the T stencil's first row at or below the fifth) is not checked against the empty part of the tables (the F77 code's postponed check);
   - OPAL 1995's X = 0.95 table at Z = 0.04 is in the files and not used: the stencils treat Z ≥ 0.04 as without it;
   - a family selected but not first in its role is neither loaded nor used, and `kap_init` warns, once per role, when a role has more than one selected (` WARNING: kap_init: more than one interior opacity family is selected (...)`; M344);
-  - below log ρ = −6 the conductive opacity is extrapolated in log ρ with the mixture's slope at −6, its dln κ/dln T the mixture's there (round 3B; the H table's alone before, the F77 code's: M299), and it stops where log R crosses 0 (M299's second half, the authors' decision);
+  - below log ρ = −6 the conductive opacity is extrapolated in log ρ with the mixture's slope at −6, its dln κ/dln T the mixture's there (round 3B; the H table's alone before, the F77 code's: M299), and below log R = 0 it fades out smoothly to none at log R = −1 (`conductive_log_r_fade`; round 3D, M299's second half: it stopped at log R = 0, a jump in κ of κ_rad/κ_c);
   - the conductive mixture's atomic weights are the F77 code's (1.008, 4.004, 16);
 
 ## 4. Tests
@@ -95,7 +95,7 @@ kap calls numerics_lib (`interp`, `lagrange4`, the splines, `locate`, `findex`, 
 - **the formulas:** `blend_in_z` returns each table's value at its own Z, and OPAL 1992's two-Z blend at `opal_table_z1` is its first table; `add_conduction` halves κ for equal opacities and averages their slopes; the Potekhin mixture's 1/K is Σ xᵢ/Kᵢ(ρᵢ) for a partly ionized mixture, and a gas without free electrons has no conductive opacity; the precedence lists (two families of a role selected: the first alone, bit for bit); Kurucz 1990 without a value: the interior opacity alone;
 - **the error contracts:** `kap_init` refuses each of the three bad settings, a table file not at its control's Z (OPAL 1992, LAOL 1989), a `laol_z_tolerance` that is not positive, a missing table through each of the two opens (not creating it), and the readers' refusals on doctored copies the test writes (a short OPAL 1992 table; an OPAL 1995 file with a wrong header, cut inside a table, cut after one, with a row that is not numbers; an Alexander 2006 table with a wrong X, log R column or log T row; an Alexander 1994 table with a wrong Z or row length; a LAOL 1989 or pure-Z file with too many X; a Kurucz 1990 file without rows or with an unreadable row); `kap_get` returns ierr off the tables (with `res` unchanged), at Z > 0.12 below 10⁷ K, for a helium core without the pure-Z table, and without an interior family (by its message); a refused Alexander 2006 composition fails again on a retry; a single-Z table serves the envelope's Z after `kap_set_envelope_metal_fraction` moves it; a second `kap_init` gives the first run's first lookup bit for bit; a message before the run log opens waits for it.
 
-Each check was confirmed to fail under a mutation of the code it covers: `kap/test/test_kap.mutations.toml` holds 98 mutations, and `python3 src/tools/mutate.py kap` (after `make tests` in `src/`) reported all of them caught on 2026-11-19. `test_kap` runs clean under the development flags (`make devel_tests`, `python3 src/tools/devel_tests.py`). The checks, in the order `test_kap` prints them, each with the mutations that make it FAIL (the manifest's ids):
+Each check was confirmed to fail under a mutation of the code it covers: `kap/test/test_kap.mutations.toml` holds 100 mutations, and `python3 src/tools/mutate.py kap` (after `make tests` in `src/`) reported all of them caught on 2026-11-19 (98) and 2026-11-21 (round 3D's two). `test_kap` runs clean under the development flags (`make devel_tests`, `python3 src/tools/devel_tests.py`). The checks, in the order `test_kap` prints them, each with the mutations that make it FAIL (the manifest's ids):
 
 | Check (the line test_kap prints) | Mutations that make it FAIL |
 |---|---|
@@ -132,6 +132,7 @@ Each check was confirmed to fail under a mutation of the code it covers: `kap/te
 | Potekhin mixture: 1/K = sum x_i/K_i(rho_i), electron fractions | `conductive-he-weight`, `conductive-weights-normalized`, `conductive-electron-density` |
 | Potekhin conduction: kappa_c continuous at log rho = -6 | `conductive-low-density-base` |
 | Potekhin conduction below log rho = -6: dln kappa/dln rho | `conductive-low-density-direction` |
+| Potekhin conduction fades out below log R = 0 (M299) | `cond-m299-fade-01`, `cond-m299-fade-02` |
 | Potekhin conduction: none for a gas without free electrons | `conductive-no-electrons` |
 | OPAL92 (two Z): derivatives against differences | `opal92-dt` |
 | OPAL92 two-Z blend: at opal_table_z1 it is the first table | `blend-at-z1` |

@@ -28,6 +28,7 @@
 module reaction_rates
       use, intrinsic :: iso_fortran_env, only: dp => real64
       use physical_constants, only: amu_cgs
+      use composition_layout, only: basic_atomic_weight
       use reaction_layout, only: num_reactions, xs_be7e, xs_be7p, xs_hep
       use net_configuration, only: net_settings
       use screening, only: num_isotopes, screening_t, screening_plasma, &
@@ -95,8 +96,10 @@ module reaction_rates
 ! rho N_A/(A1 A2), and rho^2 N_A/(3! A_He4^3) for triple alpha, with the
 ! reactants' neutral atomic masses (amu; VandenBerg's notes) -- unlike
 ! the bare nuclear masses of the screening and Be7.
-      real(dp), parameter :: he4_atomic_mass = 4.002603d0, &
-           c12_atomic_mass = 12.0d0, c13_atomic_mass = 13.003355d0, &
+! (He4 and C12 are the constants module's, composition_layout's
+! basic_atomic_weight, the same values.)
+      real(dp), parameter :: he4_atomic_mass = basic_atomic_weight(2), &
+           c12_atomic_mass = basic_atomic_weight(3), c13_atomic_mass = 13.003355d0, &
            n14_atomic_mass = 14.003074d0
       real(dp), parameter :: &
            per_gram_c13_alpha = avogadro_number/(he4_atomic_mass*c13_atomic_mass), &

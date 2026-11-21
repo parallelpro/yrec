@@ -25,7 +25,7 @@ module starting_model
            max_convective_zones, max_radiative_zones
       use control_slots, only: ichi_dm_max, ichi_dp_env_max
       use envelope_integration, only: atm_get, envint_step_config, fixed_envint_step, &
-           ambient_log10_teff
+           ambient_log10_teff, leave_table_outside_point
       use envelope_refit, only: append_envelope_points
       use core_messages, only: core_log, core_report, log_new_interior_points, &
            message_length, unwritten_line
@@ -571,8 +571,8 @@ end subroutine set_isotope_ratios
 ! d log T/d log P (extend_core_points), with the innermost old point's
 ! convective flag, omega and composition. It is done on every card that
 ! reads its model from file, not only the first, so that auto-calibrated
-! solar models keep the change (MHP 9/14). The density profile is not
-! moved with the points (bug_sweep M326). ierr = 1 when the model would
+! solar models keep the change (MHP 9/14). Every profile of a point,
+! its density too, moves with the point (bug_sweep M326). ierr = 1 when the model would
 ! need more than json shells, and when the factor is not above 1: a
 ! factor of 1, the control's default, asks for no extension, and one
 ! below it for a shallower core. Public for test_model_kernels; the card
@@ -622,9 +622,10 @@ subroutine extend_core_toward_center(s, ierr)
       actual_gradient = (s%logT(2)-s%logT(1))/ &
            (s%logP(2)-s%logP(1))
       central_shell_luminosity = s%luminosity_lsun(1)
-! Move every old point up by N slots (logRho is not moved).
+! Move every old point up by N slots, its density with it.
       do i=s%nz,1, -1
          s%log_mass(i+num_added) = s%log_mass(i)
+         s%logRho(i+num_added) = s%logRho(i)
          s%logR(i+num_added) = s%logR(i)
          s%luminosity_lsun(i+num_added) = s%luminosity_lsun(i)
          s%logP(i+num_added) = s%logP(i)
@@ -637,7 +638,7 @@ subroutine extend_core_toward_center(s, ierr)
       end do
       first_original_shell = num_added+1
 ! The offset of the density estimate log rho = log P - log T - offset,
-! taken at slot N+1 (its log rho is old point N+1's: M326).
+! taken at slot N+1, the innermost old point with its own density.
       density_estimate_offset = s%logP(first_original_shell)- &
            s%logRho(first_original_shell)- &
            s%logT(first_original_shell)
@@ -976,6 +977,9 @@ subroutine integrate_envelope_to_new_fit(s, sm, ierr)
       else
          spot_adjusted_log_teff = s%log_Teff
       end if
+! the model's own surface: gray where the working table does not cover
+! it (bug_sweep M321)
+      call leave_table_outside_point(s, spot_adjusted_log_teff, log10_gravity)
       call atm_get(s, shell_luminosity_lsun,point_pressure_rotation_factor, &
            point_temperature_rotation_factor,log10_gravity, &
            log10_radius,spot_adjusted_log_teff, &

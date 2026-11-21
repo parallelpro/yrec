@@ -5,11 +5,11 @@
 ! theme. compute_observables is called
 ! from evolve_step once per model, after the stitched model is built
 ! and before the output writer. Every quantity it computes is stored on
-! star% (the observables members and the renormalized
-! star%luminosity_breakdown_lsun), so the writer only reads. One of
-! them is model state: renormalize_luminosity_breakdown rescales the
-! luminosity channels, which the model file stores and the next card's
-! first compute_timestep reads (its header). The turnover time, which
+! star% (the observables members), so the writer only reads; nothing it
+! computes feeds the physics. renormalize_luminosity_breakdown, which
+! rescales the luminosity channels (model state), is the step's: the
+! step calls it before compute_timestep (step_driver's
+! set_next_timestep; bug_sweep M333). The turnover time, which
 ! the wind and the deuterium cap read, is refreshed by the step
 ! (step_driver's refresh_turnover_timescale, after compute_observables).
 !
@@ -31,7 +31,7 @@ module observables
            log10_radius_from_l_teff
       implicit none
       private
-      public :: compute_observables
+      public :: compute_observables, renormalize_luminosity_breakdown
 
 ! The eight solar-neutrino fluxes a detector captures (pp, pep, hep, 7Be,
 ! 8B, 13N, 15O, 17F: neutrino_flux_layout's slots i_nu_pp to i_nu_f17;
@@ -41,9 +41,15 @@ module observables
 ! chlorine (37Cl) detectors averaged over each flux's spectrum, in units
 ! of 1e-46 cm^2, in that order. With the fluxes in 1e10 cm^-2 s^-1 the
 ! detector's capture rate sum_i sigma_i phi_i is in SNU (1e-36 captures
-! per target atom per second). The values are the F77 WRTOUT's (Sources).
+! per target atom per second). Gallium: the eight best values of J. N.
+! Bahcall, "Gallium solar neutrino experiments: Absorption cross
+! sections, neutrino spectra, and predicted event rates", Phys. Rev. C
+! 56, 3391 (1997), arXiv:hep-ph/9710491, eqs. 25, 41, 37, 40, 26, 28, 31
+! and 34 (pp 11.72, pep 204, hep 7.14e-42 cm^2, 7Be 71.7, 8B 2.40e-42
+! cm^2, 13N 60.4, 15O 113.7, 17F 113.9); chlorine: the F77 WRTOUT's
+! (Sources).
       real(dp), parameter :: gallium_capture_cross_section(n_detected_fluxes) = &
-           [1.18D1,2.15D2,7.14D4,7.17D1,2.40D4,6.04D1,1.137D2,1.139D2]
+           [1.172D1,2.04D2,7.14D4,7.17D1,2.40D4,6.04D1,1.137D2,1.139D2]
       real(dp), parameter :: chlorine_capture_cross_section(n_detected_fluxes) = &
            [0.0D0,1.6D1,4.26D4,2.4D0,1.14D4,1.7D0,6.8D0,6.9D0]
 
@@ -66,7 +72,6 @@ subroutine compute_observables(s, ierr)
 
       ierr = 0
 
-      call renormalize_luminosity_breakdown(s)
       call locate_core_cz(s)
       call compute_central_conditions(s, ierr)
       if (ierr /= 0) return
@@ -89,12 +94,13 @@ end subroutine compute_observables
 ! they sum to the surface luminosity: each channel times
 ! L(nz)/sum of channels (structure_equations' luminosity_channel_sum,
 ! with the extra energy sources' channel when there are any). Skipped
-! during the helium flash. This changes the model, after the step's
-! compute_timestep has read the solver's channels: the rescaled values
-! are what the model file stores and what the next card's first
-! compute_timestep reads (the hydrogen and helium burning limits and the
-! sign of L_grav). The factor is 1 to within the solver's last
-! correction.
+! during the helium flash. This changes the model: the step calls it
+! before compute_timestep (step_driver's set_next_timestep), so that the
+! step's timestep, the model file and the next card's first
+! compute_timestep all read the rescaled channels (the hydrogen and
+! helium burning limits and the sign of L_grav; bug_sweep M333: it ran
+! in compute_observables, after the step's compute_timestep had read the
+! solver's). The factor is 1 to within the solver's last correction.
 !   star reads: luminosity_lsun, nz, physics%helium_flash_active
 !   star writes: luminosity_breakdown_lsun
 subroutine renormalize_luminosity_breakdown(s)
@@ -468,11 +474,11 @@ end subroutine compute_h_shell_boundaries
 !    call. WRTOUT's core-boundary radius, which read the previous call's
 !    interpolation fraction through an FX/FX2 typo and was never used, is
 !    not carried over.
-! 2. The capture cross sections are WRTOUT's DATA statements (GASNUF and
-!    CLSNUF), which name no source. Gallium: the hep, 7Be, 8B, 13N, 15O
-!    and 17F values are those of Bahcall 1997, Phys. Rev. C 56, 3391
-!    (7.14e4, 71.7, 2.40e4, 60.4, 113.7 and 113.9); that paper's pp and
-!    pep values are 11.72 and 204, where the table has 11.8 and 215.
+! 2. The capture cross sections were WRTOUT's DATA statements (GASNUF
+!    and CLSNUF), which name no source. Gallium: six of WRTOUT's eight
+!    were Bahcall 1997's (above); its pp and pep, 11.8 and 215, were
+!    older, and Bahcall 1997's 11.72 and 204 replaced them in round 3D
+!    (2026-11-21; docs/bug_sweep.md M397).
 !    Chlorine: the 8B value is that of Bahcall et al. 1996, Phys. Rev. C
 !    54, 411 (1.14e4); the others were not traced to a paper.
 end module observables

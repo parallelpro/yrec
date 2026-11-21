@@ -28,7 +28,7 @@
 !     reader's errors (M221, too few rows, tau = 100 asked of the old
 !     NextGen 1 file: O19);
 !   atm_lib's contracts: an unknown atm_choice, a table not read, a
-!     clean state at each atm_init (M283), which tables are loaded (O19),
+!     clean state at each atm_init (M283),
 !     a choice that is not a table, and the choice descriptor and its
 !     switch to gray.
 ! Each check fails under a mutation of the code it covers
@@ -61,8 +61,6 @@ program test_atm
       logical :: failed
       type(atm_settings_t) :: settings
       integer :: failures = 0
-! atm_table_is_loaded before any atm_init: false for every choice
-      logical :: none_loaded_at_start
 
       integer, parameter :: npts = 4
       real(dp), parameter :: grid_teffl(npts) = [3.60d0, 3.70d0, 3.762d0, 3.90d0]
@@ -85,17 +83,13 @@ program test_atm
 
 ! --- before any table is read: a lookup in a table atm_init did not
 ! read is an error, not a read of an empty table (O19: the Allard
-! tables' range check failed instead), and no table is loaded
+! tables' range check failed instead)
       write(*,'(a)') "# test_atm: before any table is read"
       call atm_get_surface_pt(atm_kurucz, 3.7d0, 4.4d0, log10_p, log10_t, failed, atm_ierr)
       call atm_get_surface_pt(atm_castelli_kurucz, 3.7d0, 4.4d0, log10_p, log10_t, failed, gerr)
       call atm_get_surface_pt(atm_allard, 3.7d0, 4.4d0, log10_p, log10_t, failed, ipt)
       call report_true("atm_get_surface_pt: a table atm_init did not read returns ierr 1", &
            atm_ierr == 1 .and. gerr == 1 .and. ipt == 1 .and. .not. failed)
-      none_loaded_at_start = .true.
-      do choice = 0, atm_last_choice
-         none_loaded_at_start = none_loaded_at_start .and. .not. atm_table_is_loaded(choice)
-      end do
 
 ! --- Kurucz (1993), atm_choice=3 ---
       settings%atm_choice = 3
@@ -280,11 +274,26 @@ subroutine ttau_checks()
       call report("ttau hsra: the fit at tau = 1 (log Teff 3.762) is 3.786755164513735", &
            abs(ttau_log10_temperature(1.0d0, log_teff, atm_hsra, hsra_offset) - &
            3.786755164513735d0), 2.0d-15)
+! the slope d log T/d log tau of each relation (bug_sweep M360) against
+! a centred difference of log T in log tau (step 1e-4 in log10 tau), from
+! tau = 1e-3 to 10
+      err = 0.0d0
+      do choice = atm_eddington_gray, atm_hsra
+         do k = 0, 40
+            tau = exp10(-3.0d0 + 0.1d0*k)
+            value = (ttau_log10_temperature(tau*exp10(1.0d-4), log_teff, choice, hsra_offset) - &
+                 ttau_log10_temperature(tau*exp10(-1.0d-4), log_teff, choice, hsra_offset))/2.0d-4
+            err = max(err, abs(ttau_dlogt_dlogtau(tau, choice) - value))
+         end do
+      end do
+      call report("ttau: d log T/d log tau of each relation = its centred difference (M360)", &
+           err, 1.0d-8)
 ! a choice that is not a relation
       call report_true("ttau: a table's choice gives NaN, not a relation", &
            ieee_is_nan(ttau_log10_temperature(1.0d0, log_teff, atm_kurucz, 0.0d0)) .and. &
            ieee_is_nan(ttau_start_log10_temperature(log_teff, atm_allard, 0.0d0)) .and. &
-           ieee_is_nan(ttau_photosphere_x_limit(atm_castelli_kurucz)))
+           ieee_is_nan(ttau_photosphere_x_limit(atm_castelli_kurucz)) .and. &
+           ieee_is_nan(ttau_dlogt_dlogtau(1.0d0, atm_kurucz)))
 end subroutine ttau_checks
 
 ! The Kurucz and Castelli/Kurucz lookups, at the kernel: the tables read
@@ -634,14 +643,6 @@ subroutine facade_checks()
       call atm_get_surface_pt(atm_castelli_kurucz, 3.7d0, 4.4d0, log_p, log_t, failed, ierr)
       call report_true("atm_init: each starts clean, without the tables an earlier one read (M283)", &
            holds .and. ierr == 1)
-! O19: atm_table_is_loaded is true for the table atm_init read (here
-! the Allard tables), false for the others and before any atm_init
-      holds = none_loaded_at_start .and. atm_table_is_loaded(atm_allard)
-      do choice = -1, atm_last_choice + 1
-         if (choice == atm_allard) cycle
-         holds = holds .and. .not. atm_table_is_loaded(choice)
-      end do
-      call report_true("atm_table_is_loaded: the table atm_init read, no other, none before (O19)", holds)
       log_p = 7.0d0
       call atm_get_surface_pt(atm_hsra, 3.7d0, 4.4d0, log_p, log_t, failed, ierr)
       call report_true("atm_get_surface_pt: a choice that is not a table returns ierr 1", &
@@ -658,14 +659,14 @@ subroutine facade_checks()
 ! the switch to gray and back: Kurucz at log Teff 3.95, Allard at its
 ! last log Teff, never for the others
       holds = atm_leaves_table(atm_kurucz, 3.95d0) .and. .not. atm_leaves_table(atm_kurucz, 3.9499d0)
-      holds = holds .and. atm_reenters_table(atm_kurucz, 3.9499d0) .and. &
-           .not. atm_reenters_table(atm_kurucz, 3.95d0)
+      holds = holds .and. atm_reenters_table(atm_kurucz, 3.9499d0, 4.5d0) .and. &
+           .not. atm_reenters_table(atm_kurucz, 3.95d0, 4.5d0)
       holds = holds .and. atm_leaves_table(atm_allard, atm_allard_teff_max()) .and. &
-           atm_reenters_table(atm_allard, atm_allard_teff_max() - 1.0d-6)
+           atm_reenters_table(atm_allard, atm_allard_teff_max() - 1.0d-6, 4.5d0)
       do choice = 0, atm_last_choice
          if (choice == atm_kurucz .or. choice == atm_allard) cycle
          holds = holds .and. .not. atm_leaves_table(choice, 9.0d0) .and. &
-              .not. atm_reenters_table(choice, 0.0d0)
+              .not. atm_reenters_table(choice, 0.0d0, 4.5d0)
       end do
       call report_true("atm_choices: Kurucz and Allard switch to gray at their limit, the rest never", holds)
 ! the terminal's note of each switch (pinned)
@@ -706,6 +707,29 @@ subroutine allard_facade_checks()
       call atm_get_surface_pt(atm_allard, 3.9d0, log_g, log_p, log_t, failed, ierr)
       call report_true("atm_get_surface_pt: below the Allard tables ierr 1, off a row's log g failed", &
            holds .and. log_g > 0.0d0 .and. ierr == 0 .and. failed .and. log_p == 7.0d0)
+! bug_sweep M321: one test of the point for leaving the tables and for
+! returning to them. A model at log Teff 3.7, log g 4.5 re-enters
+! (atm_reenters_table) and the table covers the vertices of a triangle
+! about it (atm_table_covers); a model inside in log Teff and below the
+! tables in log g does neither, nor one off a stencil row's log g (the
+! point above); at the tables' last log Teff the table covers the point
+! but the run does not re-enter (the switch's edge); Kurucz's re-entry
+! and coverage ignore log g.
+      holds = atm_reenters_table(atm_allard, 3.7d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.69d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.71d0, 4.5d0) .and. &
+           atm_table_covers(atm_allard, 3.7d0, 4.6d0)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0) &
+           .and. .not. atm_table_covers(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, 3.9d0, log_g) .and. &
+           .not. atm_table_covers(atm_allard, 3.9d0, log_g)
+      holds = holds .and. .not. atm_reenters_table(atm_allard, atm_allard_teff_max(), 4.5d0) &
+           .and. atm_table_covers(atm_allard, atm_allard_teff_max(), 4.5d0)
+      holds = holds .and. atm_reenters_table(atm_kurucz, 3.7d0, -5.0d0) .and. &
+           atm_table_covers(atm_kurucz, 3.7d0, -5.0d0)
+      call report_true("atm_reenters_table, atm_table_covers: a model and its triangle (M321)", holds)
+! the note of a switch at a point the tables do not cover (pinned)
+      call atm_note_point_outside(atm_allard, 3.7d0, tbl%log_g_min - 0.5d0)
 end subroutine allard_facade_checks
 
 end program test_atm

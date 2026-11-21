@@ -44,10 +44,13 @@ end function on_gray_fallback
 !   log Teff = c(7) log P + c(8) log T + c(9)
 ! at the fitting point (a plane through the three vertices, for each).
 ! In steps: switch to or from the gray atmosphere when Teff crosses the
-! edge of a tabulated (Kurucz or Allard) T-tau relation; start a new
-! triangle, or reflect vertices until the triangle contains the point;
-! integrate a new envelope (envelope_integration's atm_get) at every
-! vertex that needs one; refit the coefficients. The geometry
+! edge of a tabulated (Kurucz or Allard) T-tau relation, returning to
+! the table only when it covers the model and a fresh triangle about it;
+! start a new triangle, or reflect vertices until the triangle contains
+! the point; leave the table, with a fresh triangle, when it does not
+! cover a vertex about to be integrated (bug_sweep M321); integrate a new
+! envelope (envelope_integration's atm_get) at every vertex that needs
+! one; refit the coefficients. The geometry
 ! (start_triangle, reflect_until_inside) and the fit
 ! (fit_triangle_coefficients) are triangle_fit's kernels; this routine
 ! gathers their inputs, integrates the envelopes, and stores the results.
@@ -85,7 +88,7 @@ subroutine compute_surface_boundary(s, pressure_rotation_factor, &
       use triangle_fit, only: start_triangle, reflect_until_inside, &
            fit_triangle_coefficients, max_reflections
       use atm_lib, only: atm_leaves_table, atm_reenters_table, atm_note_choice_switch, &
-           atm_eddington_gray
+           atm_eddington_gray, atm_table_covers, atm_note_point_outside
       use run_messages, only: solver_diagnostics
       use core_messages, only: core_report, core_log, message_length, unwritten_line
       use physical_constants, only: cgl, ln10
@@ -120,6 +123,7 @@ subroutine compute_surface_boundary(s, pressure_rotation_factor, &
       call mark_triangle_vertices()
       call locate_point_in_triangle()
       if (ierr /= 0) return
+      call leave_table_at_vertex_outside()
       call integrate_vertex_envelopes()
       if (ierr /= 0) return
       call refit_coefficients()
@@ -128,14 +132,38 @@ subroutine compute_surface_boundary(s, pressure_rotation_factor, &
 contains
 
 ! ---------------------------------------------------------------
+! The surface a vertex (or the model) at (log Teff, log L) gives
+! atm_get: its radius from L = 4 pi R^2 sigma Teff^4, its gravity,
+! log g = log G + log M - 2 log R, and the log Teff its atmosphere
+! starts from (spotted runs, G. Somers: when the outermost shell is
+! convective and spots are on, the Teff of the unspotted, ambient,
+! surface).
+subroutine surface_point(log_teff, log_l, log_radius, log_gravity, atmosphere_log_teff)
+      real(dp), intent(in) :: log_teff, log_l
+      real(dp), intent(out) :: log_radius, log_gravity, atmosphere_log_teff
+      log_radius = surface_log10_radius_cm(s, log_l, log_teff)
+      log_gravity = cgl + s%log_total_mass - log_radius - log_radius
+      if (s%convective_flag(s%nz).and.s%physics%spot_filling_factor /= 0.0.and.s%physics%spot_temp_contrast /= 1.0) then
+         atmosphere_log_teff = ambient_log10_teff(s, log_teff)
+      else
+         atmosphere_log_teff = log_teff
+      end if
+end subroutine surface_point
+
+! ---------------------------------------------------------------
 ! Fall back to the gray atmosphere and start a new triangle when Teff
 ! leaves the table of the working choice (atm_leaves_table: log Teff 3.95
-! for the Kurucz table, the Allard tables' last log Teff; MHP 9/01);
-! switch back to the deck's choice once Teff is below again
-! (atm_reenters_table), with a new triangle as well. atm writes the
-! note of each switch, to the terminal and the run log. (The switch back
-! used to keep the triangle, whose vertices held gray-atmosphere
-! envelopes, until each was reflected.)
+! for the Kurucz table, the Allard tables' last log Teff; MHP 9/01).
+! Switch back to the deck's choice, with a new triangle as well, only
+! when the table takes the model back (atm_reenters_table: Teff below
+! the edge, and the table covering the model's log Teff and log g) and
+! covers the three vertices of a fresh triangle about it
+! (atm_table_covers): an Allard model whose log g is outside the tables
+! stays gray, where it used to switch back at every model and fail its
+! first vertex (bug_sweep M321). atm writes the note of each switch, to
+! the terminal and the run log. (The switch back used to keep the
+! triangle, whose vertices held gray-atmosphere envelopes, until each
+! was reflected.)
 subroutine switch_atmosphere_choice()
       if (atm_leaves_table(s%atm_choice_in_use, s%log_Teff)) then
          call atm_note_choice_switch(s%atm_choice_in_use, atm_eddington_gray, s%log_Teff)
@@ -143,13 +171,61 @@ subroutine switch_atmosphere_choice()
          s%recompute_envelope_triangle = .true.
       end if
       if (on_gray_fallback(s)) then
-         if (atm_reenters_table(s%physics%atm_choice, s%log_Teff)) then
+         if (table_takes_model_back()) then
             s%atm_choice_in_use = s%physics%atm_choice
             s%recompute_envelope_triangle = .true.
             call atm_note_choice_switch(atm_eddington_gray, s%physics%atm_choice, s%log_Teff)
          end if
       end if
 end subroutine switch_atmosphere_choice
+
+! Whether the deck's table takes the model back from the gray
+! atmosphere: the model re-enters it (atm_reenters_table at its log Teff
+! and log g), and it covers the vertices of the triangle that the switch
+! would start about the model (start_triangle's, at the atmosphere's
+! log Teff and the vertex's log g).
+logical function table_takes_model_back()
+      real(dp) :: fresh_log_teff(3), fresh_log_l(3), fresh_orientation, log_radius, log_gravity, &
+           atmosphere_log_teff
+      integer :: k
+      call surface_point(s%log_Teff, s%log_L_lsun, log_radius, log_gravity, atmosphere_log_teff)
+      table_takes_model_back = atm_reenters_table(s%physics%atm_choice, s%log_Teff, log_gravity)
+      if (.not. table_takes_model_back) return
+      call start_triangle(s%log_Teff, s%log_L_lsun, &
+           s%physics%tri_delta_teffl, s%physics%tri_delta_logl, &
+           fresh_log_teff, fresh_log_l, fresh_orientation)
+      do k = 1, 3
+         call surface_point(fresh_log_teff(k), fresh_log_l(k), log_radius, log_gravity, &
+              atmosphere_log_teff)
+         table_takes_model_back = table_takes_model_back .and. &
+              atm_table_covers(s%physics%atm_choice, atmosphere_log_teff, log_gravity)
+      end do
+end function table_takes_model_back
+
+! ---------------------------------------------------------------
+! When the working table does not cover a vertex about to be integrated
+! (atm_table_covers, at the atmosphere's log Teff and the vertex's log g:
+! the Allard tables' range and stencil rows), the gray atmosphere becomes
+! the working choice, with atm's note, and a fresh triangle about the
+! model is started, so that no triangle mixes table and gray envelopes
+! (the kernel used to switch inside one integration: bug_sweep M321).
+subroutine leave_table_at_vertex_outside()
+      real(dp) :: log_radius, log_gravity, atmosphere_log_teff
+      integer :: k
+      do k = 1, 3
+         if (tri_vertex_valid(k)) cycle
+         call surface_point(s%triangle_log_teff(k), s%triangle_log_l_lsun(k), log_radius, &
+              log_gravity, atmosphere_log_teff)
+         if (.not. atm_table_covers(s%atm_choice_in_use, atmosphere_log_teff, log_gravity)) then
+            call atm_note_point_outside(s%atm_choice_in_use, atmosphere_log_teff, log_gravity)
+            s%atm_choice_in_use = atm_eddington_gray
+            s%recompute_envelope_triangle = .true.
+            call mark_triangle_vertices()
+            call locate_point_in_triangle()
+            return
+         end if
+      end do
+end subroutine leave_table_at_vertex_outside
 
 ! ---------------------------------------------------------------
 ! No envelope recomputed yet; all three vertices need new envelopes for
@@ -211,24 +287,14 @@ subroutine integrate_vertex_envelopes()
       envelope_needs_recompute = .false.
       do i = 1,3
        if (.not.tri_vertex_valid(i)) then
-! The vertex's L (Lsun), its radius from L = 4 pi R^2 sigma Teff^4, and
-! its surface gravity, log g = log G + log M - 2 log R.
+! The vertex's L (Lsun), and its surface (surface_point).
           envelope_recomputed_flag = .true.
           vertex_log10_teff = s%triangle_log_teff(i)
           b = exp(ln10*s%triangle_log_l_lsun(i))
-          rl = surface_log10_radius_cm(s, s%triangle_log_l_lsun(i), vertex_log10_teff)
-          gl = cgl + s%log_total_mass - rl - rl
+          call surface_point(vertex_log10_teff, s%triangle_log_l_lsun(i), rl, gl, adjusted_teffl)
           print_envelope_flag = .false.
           vertex_being_computed=i
           save_boundary_flag = .true.
-! Spotted runs (G. Somers): when the outermost shell is convective and
-! spots are on, the atmosphere starts from the Teff of the unspotted
-! (ambient) surface.
-          if (s%convective_flag(s%nz).and.s%physics%spot_filling_factor /= 0.0.and.s%physics%spot_temp_contrast /= 1.0) then
-               adjusted_teffl = ambient_log10_teff(s, vertex_log10_teff)
-          else
-             adjusted_teffl = vertex_log10_teff
-          end if
 ! The vertex goes to atm_get as one record (fitting_vertex): the star's
 ! fitting point and stored envelope state in, and what the integration
 ! wrote back (after a failure too: it leaves what it did not reach).

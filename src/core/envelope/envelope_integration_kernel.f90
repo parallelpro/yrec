@@ -25,10 +25,12 @@
 ! star%, which src/tools/check_boundaries.py checks (STAR_BLIND_FILES).
 ! Its settings arrive in an envint_config that the driver, atm_get in
 ! envelope_integration, fills from the star's controls and
-! atm_choice_in_use; it does not change them. Its two effects on the
-! star, the photospheric pressure (star%photosphere_logP) and the switch
-! to a gray atmosphere when the Allard table lookup fails, come back as
-! outputs that the driver applies.
+! atm_choice_in_use; it does not change them. Its effect on the star,
+! the photospheric pressure (star%photosphere_logP), comes back as an
+! output that the driver applies. A tabulated surface must lie in its
+! table: the callers switch to the gray atmosphere first where it does
+! not (atm_table_covers; bug_sweep M321), and a point outside the Allard
+! tables is an error here.
 !
 ! The kernel prints nothing. What it has to say (its notes, its solver
 ! diagnostics and the reason for a failure) comes back as events
@@ -46,8 +48,8 @@ module envelope_integration_kernel
            ode_system
       use eos_lib, only: eos_get, eos_result
       use kap_lib, only: i_kap, i_log10_kap, kap_get, num_kap_results
-      use atm_lib, only: atm_choice_is_tabulated, atm_eddington_gray, atm_get_surface_pt, &
-           ttau_photosphere_x_limit, ttau_start_log10_temperature
+      use atm_lib, only: atm_choice_is_tabulated, atm_get_surface_pt, &
+           ttau_photosphere_x_limit, ttau_start_log10_temperature, ttau_dlogt_dlogtau
       use physical_constants, only: cdelrl, gas_constant, ln10, radiation_constant_over_3
       use math_lib
       implicit none
@@ -151,11 +153,15 @@ module envelope_integration_kernel
 !                               last starting log tau, the
 !                               photosphere's, the last starting
 !                               density; ierr 1)
+!   envint_table_outside        the surface lies outside the Allard
+!                               tables, which the caller should have
+!                               tested (values: log Teff, log g; ierr 1)
       integer, parameter, public :: envint_start_retry = 1, &
            envint_atmosphere_done = 2, envint_atmosphere_maxstp = 3, &
            envint_bsstep_limits = 4, envint_bsstep_failed = 5, &
            envint_vertex = 6, envint_envelope_done = 7, &
-           envint_envelope_maxstp = 8, envint_start_exhausted = 9
+           envint_envelope_maxstp = 8, envint_start_exhausted = 9, &
+           envint_table_outside = 10
       type, public :: envint_event
             integer :: kind = 0
             integer :: counts(2) = 0
@@ -205,9 +211,6 @@ module envelope_integration_kernel
 ! start still past the photosphere there will stay past it.
       real(dp), parameter :: start_density_divisor = 10.0d0
       integer, parameter, public :: max_start_tries = 12
-! An atmosphere point's gradient is the radiative one up to this margin
-! above the adiabatic gradient, and the adiabatic one beyond it.
-      real(dp), parameter :: radiative_gradient_margin = 1.0d-6
 ! The EOS derivatives are always requested: the integrands store them
 ! in the point's physics for atm_points and env_points.
       logical, parameter :: want_eos_derivatives = .true.
@@ -342,7 +345,7 @@ end subroutine equation_derivatives
 ! iteration counter, which the integration adds to.
 ! Outputs: atm_points; env_points, from the centre outward; atm_point,
 ! the last atmosphere point (the photosphere, or a table's surface
-! point); switched_to_gray; the photospheric log P
+! point); the photospheric log P
 ! (log10_photo_pressure, no_photosphere_log10_pressure unless the
 ! atmosphere finished); the events to report (envint_events); ierr.
 ! vertex, when present: the triangle's vertex this integration fits
@@ -352,7 +355,7 @@ subroutine integrate_envelope_atmosphere(cfg, luminosity_linear, &
      pressure_rotation_factor, temperature_rotation_factor, log10_gravity, &
      log10_radius, log10_teff, hydrogen_fraction, metal_fraction, &
      log10_pressure_limit, saha_iterations, env_points, atm_points, &
-     atm_point, switched_to_gray, log10_photo_pressure, events, ierr, vertex)
+     atm_point, log10_photo_pressure, events, ierr, vertex)
       type(envint_config), intent(in) :: cfg
       real(dp), intent(in) :: luminosity_linear, &
            pressure_rotation_factor, temperature_rotation_factor, &
@@ -367,7 +370,6 @@ subroutine integrate_envelope_atmosphere(cfg, luminosity_linear, &
       type(envelope_structure_state), intent(inout) :: env_points
       type(atmosphere_structure_state), intent(inout) :: atm_points
       type(atmosphere_point_state), intent(inout) :: atm_point
-      logical, intent(out) :: switched_to_gray
       real(dp), intent(out) :: log10_photo_pressure
 ! events: what the integration has to report, in order (envint_events).
       type(envint_events), intent(out) :: events
@@ -402,7 +404,7 @@ subroutine integrate_envelope_atmosphere(cfg, luminosity_linear, &
       st%eqs%atm_point = atm_point
       st%underflow_reference = hydrogen_fraction
 
-      call find_table_surface(st, switched_to_gray, ierr)
+      call find_table_surface(st, events, ierr)
       if (ierr == 0) call integrate_atmosphere(st, cfg, atm_points, events, ierr)
       if (ierr == 0) then
 ! The photosphere (or the table's surface point) is reached, and its
@@ -425,20 +427,21 @@ end subroutine integrate_envelope_atmosphere
 ! ---------------------------------------------------------------
 ! For a tabulated atmosphere (atm_choice_is_tabulated: 3 Kurucz, 4
 ! Allard, 5 Castelli/Kurucz), the surface log P and log T from the
-! table, into the atmosphere's current point (legacy ATMPL). When the
-! point lies outside the Allard tables (Teff above their maximum, or
-! log g outside their range), the choice in use becomes the Eddington
-! gray atmosphere (atm_choice 0, legacy KTTAU = 0), which
-! integrate_atmosphere then integrates; the driver reports the switch.
+! table, into the atmosphere's current point (legacy ATMPL). A point
+! outside the Allard tables (Teff above their maximum, log g outside
+! their range or off a stencil row's) is an error, ierr 1 with an
+! envint_table_outside event: the callers switch to the gray atmosphere
+! before they integrate such a point (atm_table_covers; the F77's ENVINT
+! switched here, which left a triangle of mixed envelopes and a run that
+! flipped between gray and the tables at every model, bug_sweep M321).
 ! Sets st%tabulated_surface; ierr when a table interpolation fails.
-subroutine find_table_surface(st, switched_to_gray, ierr)
+subroutine find_table_surface(st, events, ierr)
       type(integration_state), intent(inout) :: st
-      logical, intent(out) :: switched_to_gray
+      type(envint_events), intent(inout) :: events
       integer, intent(out) :: ierr
       logical :: allard_lookup_failed
 
       ierr = 0
-      switched_to_gray = .false.
       st%tabulated_surface = .false.
       if (.not. atm_choice_is_tabulated(st%eqs%atm_choice)) return
       call atm_get_surface_pt(st%eqs%atm_choice, st%eqs%log10_teff, &
@@ -446,11 +449,12 @@ subroutine find_table_surface(st, switched_to_gray, ierr)
            st%eqs%atm_point%log10_temperature, allard_lookup_failed, ierr)
       if (ierr /= 0) return
       if (allard_lookup_failed) then
-         st%eqs%atm_choice = atm_eddington_gray
-         switched_to_gray = .true.
-      else
-         st%tabulated_surface = .true.
+         call add_envint_event(events, envint_table_outside, &
+              values=[st%eqs%log10_teff, st%eqs%log10_gravity])
+         ierr = 1
+         return
       end if
+      st%tabulated_surface = .true.
 end subroutine find_table_surface
 
 ! ===============================================================
@@ -646,14 +650,20 @@ end subroutine limit_atmosphere_step
 !   the one of the temperature-gradient routine (legacy TPGRAD),
 !     grad_rad = 3 kappa L P / (64 pi sigma G M T^4) f_T/f_P,
 !   with 10^cdelrl = 3/(64 pi sigma), L = luminosity_linear Lsun and M
-!   the total mass; grad is grad_rad where grad_rad <= grad_ad + 1e-6
-!   (radiative_gradient_margin), and grad_ad above.
+!   the total mass. grad is the gradient the atmosphere's temperature
+!   has, d log T/d log P along the T(tau) relation it integrates:
+!   ttau_dlogt_dlogtau over d log P/d log tau (dydx at the stored point),
+!   in every layer, stable or not (no convection is computed in the
+!   atmosphere). For the Eddington gray relation that is grad_rad when
+!   L, R, g and Teff agree (kappa P/(4 g (tau + 2/3)) both; bug_sweep
+!   M360: the F77 and the port wrote grad_ad where grad_rad exceeded
+!   grad_ad + 1e-6, while the temperature followed the relation).
 subroutine store_atmosphere_point(st, cfg, k, atm_points)
       type(integration_state), intent(inout) :: st
       type(envint_config), intent(in) :: cfg
       integer, intent(in) :: k
       type(atmosphere_structure_state), intent(inout) :: atm_points
-      real(dp) :: beta, tau, depth_step, radiative_gradient, gradient
+      real(dp) :: beta, tau, depth_step, radiative_gradient
 
       associate (point => st%eqs%atm_point, pt => st%eqs%pt)
       beta = 1.0d0 - radiation_constant_over_3* &
@@ -673,6 +683,7 @@ subroutine store_atmosphere_point(st, cfg, k, atm_points)
       atm_points%atmo_dlnkap_dlnrho(k) = pt%dlnkap_dlnrho
       atm_points%atmo_dlnkap_dlnt(k) = pt%dlnkap_dlnt
       atm_points%atmo_specific_heat_cp(k) = pt%specific_heat_cp
+      atm_points%atmo_electron_mean_weight_inverse(k) = pt%electron_mean_weight_inverse
 
       tau = exp(ln10*point%log10_tau)
       depth_step = (tau - st%prev_tau)/ &
@@ -686,13 +697,8 @@ subroutine store_atmosphere_point(st, cfg, k, atm_points)
            exp(ln10*(pt%log10_pressure-cfg%log10_total_mass-4.0d0*pt%log10_temperature &
            +cfg%log10_solar_luminosity-cfg%log10_gravitational_constant+ &
            cdelrl))*st%eqs%temperature_rotation_factor/st%eqs%pressure_rotation_factor
-      if (radiative_gradient-pt%adiabatic_gradient <= radiative_gradient_margin) then
-         gradient = radiative_gradient
-      else
-         gradient = pt%adiabatic_gradient
-      end if
       atm_points%atmo_gradients(1,k) = radiative_gradient
-      atm_points%atmo_gradients(2,k) = gradient
+      atm_points%atmo_gradients(2,k) = ttau_dlogt_dlogtau(tau, st%eqs%atm_choice)/st%dydx(1)
       atm_points%atmo_gradients(3,k) = pt%adiabatic_gradient
       atm_points%num_atm_points = k
       end associate

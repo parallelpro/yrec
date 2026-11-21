@@ -1,0 +1,87 @@
+! Retired from atm/atm_lib.f90 (atm_table_is_loaded, public),
+! atm/test/test_atm.f90 (its O19 check) and atm/test/test_atm.mutations.toml
+! (atm_lib-10, atm_lib-11), round 3D (2026-11-20); docs/bug_sweep.md M406.
+!
+! atm_table_is_loaded said whether atm_init had read the table of a
+! choice. Its one caller was the accretion surface of the accretion-
+! entropy path, which asked it before it looked up the Allard tables
+! (O19); that path was retired in round 3B
+! (core/step/retired/accretion_entropy.f90.txt, M323), which left this
+! function with no caller in the run. Removing it moved nothing. A lookup
+! in a table atm_init did not read still returns ierr 1
+! (atm_get_surface_pt, O19), which is what a caller needs.
+!
+! To revive it:
+! 1. Put the function below back in atm_lib.f90 after atm_allard_teff_max,
+!    add it to the module's public list and to its header's list, and to
+!    atm's entry in src/tools/check_boundaries.py's facade names.
+! 2. Put the test's lines below back in test_atm.f90 (the flag
+!    none_loaded_at_start, set before the first table is read; the check
+!    after the M283 check), and the two mutations below in the manifest;
+!    re-pin the check's line in expected_test_atm.out, which was
+!      atm_table_is_loaded: the table atm_init read, no other, none before (O19)            0.00E+00  ok
+!    after the M283 line; and the README's contracts line and count.
+!
+!----------------------------------------------------------------------
+! atm_table_is_loaded
+!----------------------------------------------------------------------
+! Whether atm_init read the table of atm_choice (3 Kurucz, 4 Allard, 5
+! Castelli/Kurucz) for this run; false for any other choice. The
+! accretion surface of the retired accretion-entropy path asked it
+! before it looked up the Allard tables (O19); no caller in the run
+! since (core/step/retired/accretion_entropy.f90.txt, bug_sweep M323).
+pure logical function atm_table_is_loaded(atm_choice)
+      integer, intent(in) :: atm_choice
+      select case (atm_choice)
+      case (atm_kurucz)
+         atm_table_is_loaded = kurucz_table%loaded
+      case (atm_allard)
+         atm_table_is_loaded = allard_tables%loaded
+      case (atm_castelli_kurucz)
+         atm_table_is_loaded = castelli_table%loaded
+      case default
+         atm_table_is_loaded = .false.
+      end select
+end function atm_table_is_loaded
+
+! ---------------------------------------------------------------
+! The test (test_atm.f90), as it was. The declaration:
+!
+! atm_table_is_loaded before any atm_init: false for every choice
+!      logical :: none_loaded_at_start
+!
+! before any table is read, after the first atm_get_surface_pt check:
+!
+!      none_loaded_at_start = .true.
+!      do choice = 0, atm_last_choice
+!         none_loaded_at_start = none_loaded_at_start .and. .not. atm_table_is_loaded(choice)
+!      end do
+!
+! after the check "atm_init: each starts clean, without the tables an
+! earlier one read (M283)", with the Allard tables read:
+!
+! O19: atm_table_is_loaded is true for the table atm_init read (here
+! the Allard tables), false for the others and before any atm_init
+!      holds = none_loaded_at_start .and. atm_table_is_loaded(atm_allard)
+!      do choice = -1, atm_last_choice + 1
+!         if (choice == atm_allard) cycle
+!         holds = holds .and. .not. atm_table_is_loaded(choice)
+!      end do
+!      call report_true("atm_table_is_loaded: the table atm_init read, no other, none before (O19)", holds)
+!
+! The mutations (test_atm.mutations.toml), as they were:
+!
+! [[mutation]]
+! id = 'atm_lib-10'
+! check = 'atm_table_is_loaded: the table atm_init read, no other, none before (O19)'
+! file = 'atm/atm_lib.f90'
+! old = 'atm_table_is_loaded = allard_tables%loaded'
+! new = 'atm_table_is_loaded = .true.'
+!
+! [[mutation]]
+! id = 'atm_lib-11'
+! check = 'atm_table_is_loaded: the table atm_init read, no other, none before (O19)'
+! file = 'atm/atm_lib.f90'
+! old = 'atm_table_is_loaded = kurucz_table%loaded'
+! new = 'atm_table_is_loaded = allard_tables%loaded'
+!

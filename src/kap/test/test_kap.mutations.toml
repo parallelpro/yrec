@@ -744,3 +744,18 @@ check = 'LAOL column: log kappa above 35 is capped'
 file = 'kap/laol89/laol_opacity.f90'
 old = '''      if (log10_opacity_value > laol_log10_opacity_cap) then'''
 new = '''      if (log10_opacity_value > 2.0d0*laol_log10_opacity_cap) then'''
+
+# bug_sweep M299: conduction fades out below the table and log R = 0.
+[[mutation]]
+id = 'cond-m299-fade-01'
+check = 'Potekhin conduction fades out below log R = 0 (M299)'
+file = 'kap/conductive/conductive_opacity.f90'
+old = 'fade = fade_u*fade_u*(3.0D0 - 2.0D0*fade_u)'
+new = 'fade = fade_u*(2.0D0 - fade_u)'
+
+[[mutation]]
+id = 'cond-m299-fade-02'
+check = 'Potekhin conduction fades out below log R = 0 (M299)'
+file = 'kap/conductive/conductive_opacity.f90'
+old = 'if (.not. in_table .and. log_r <= -conductive_log_r_fade) return'
+new = 'if (.not. in_table .and. log_r < 0.0D0) return'

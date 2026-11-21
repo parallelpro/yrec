@@ -139,7 +139,7 @@ end subroutine rebuild_envelope
 !   star writes: none
 subroutine integrate_envelope_from_surface(s, ierr)
       use envelope_integration, only: atm_get, envint_step_config, fixed_envint_step, &
-           surface_log10_radius_cm, ambient_log10_teff
+           surface_log10_radius_cm, ambient_log10_teff, leave_table_outside_point
       use star_info_lib, only: i_h1, i_metals
       use control_slots, only: ichi_dp_env_max
       use physical_constants, only: cgl, ln10
@@ -166,6 +166,9 @@ subroutine integrate_envelope_from_surface(s, ierr)
       else
          log_teff = s%log_Teff
       end if
+! the model's own surface: gray where the working table does not cover
+! it (bug_sweep M321)
+      call leave_table_outside_point(s, log_teff, log_gravity_surface)
       call atm_get(s, luminosity_linear, no_distortion, no_distortion, &
            log_gravity_surface, log_radius_surface, log_teff, &
            hydrogen_fraction, metal_fraction, s%xa(:,s%nz), pressure_limit, &

@@ -67,7 +67,7 @@ module atm_messages
       public :: report_allard_few_rows, log_allard_missing_entry, log_allard_short_row, &
            report_allard_table_bad, log_allard_tables
       public :: report_unknown_choice, report_table_not_read, report_not_a_table
-      public :: note_choice_switch
+      public :: note_choice_switch, note_point_outside
 
 ! long enough for a line with a table path of 256 characters
       integer, parameter :: line_length = 1024
@@ -377,6 +377,17 @@ subroutine note_choice_switch(from_choice, to_choice, log10_teff, allard_log_tef
               ': switching back to the Allard tables')
       end if
 end subroutine note_choice_switch
+
+! the switch to the gray atmosphere at a point the table of atm_choice
+! does not cover (atm_table_covers; only the Allard tables have such
+! points)
+subroutine note_point_outside(atm_choice, log10_teff, log10_gravity)
+      integer, intent(in) :: atm_choice
+      real(dp), intent(in) :: log10_teff, log10_gravity
+      if (atm_choice /= atm_allard) return
+      call atm_report('note: log Teff = ' // fixed(log10_teff, 3) // ', log g = ' // &
+           fixed(log10_gravity, 3) // ' is outside the Allard tables: switching to a gray atmosphere')
+end subroutine note_point_outside
 
 !======================================================================
 ! Sources: the F77's SURFP, ALSURFP, ALFILEIN, ALTABINIT and SURFBC said

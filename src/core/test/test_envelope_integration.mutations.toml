@@ -3,10 +3,6 @@
 # `make tests` in src/: python3 src/tools/mutate.py core --program
 # test_envelope_integration (src/tools/mutate.py describes this format and
 # the verdicts). The program reads the TAMS deck of test_structure.
-# One check has no mutation: "gray photosphere: the star's atmosphere
-# untouched". gray_photosphere takes the star intent(in), so a mutant
-# that writes the star does not compile; the check stands for a change
-# of that intent.
 program = "test_envelope_integration"
 timeout = 120
 args = ["{repo}/src/core/test/test_structure_tams.inlist"]
@@ -62,13 +58,6 @@ check = 'events: atmosphere done, vertex, envelope done'
 file = 'core/envelope/envelope_integration_kernel.f90'
 old = 'call add_envint_event(events, envint_envelope_done, &'
 new = 'call add_envint_event(events, envint_atmosphere_done, &'
-
-[[mutation]]
-id = 'envelope-08'
-check = 'not switched to gray'
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = 'switched_to_gray = .false.'
-new = 'switched_to_gray = .true.'
 
 [[mutation]]
 id = 'envelope-09'
@@ -258,13 +247,6 @@ old = 'counts=[bs_status, derivatives_status], &'
 new = 'counts=[bs_status], &'
 
 [[mutation]]
-id = 'envelope-gray-01'
-check = 'gray photosphere: log P = the kernel'
-file = 'core/envelope/envelope_integration.f90'
-old = 'no_distortion = 1.0_dp'
-new = 'no_distortion = 0.5_dp'
-
-[[mutation]]
 id = 'envelope-depth-01'
 check = 'depth: the first step is measured from tau = 0'
 file = 'core/envelope/envelope_integration_kernel.f90'
@@ -296,8 +278,8 @@ new = 'call add_envint_event(events, envint_start_exhausted, counts=[max_start_t
 id = 'envelope-table-01'
 check = 'table: ierr = 0; no atmosphere points, no atmosphere event'
 file = 'core/envelope/envelope_integration_kernel.f90'
-old = '         st%tabulated_surface = .true.'
-new = '         st%tabulated_surface = .false.'
+old = '      st%tabulated_surface = .true.'
+new = '      st%tabulated_surface = .false.'
 
 [[mutation]]
 id = 'envelope-table-02'
@@ -314,46 +296,78 @@ old = 'st%y(2) = st%eqs%atm_point%log10_temperature'
 new = 'st%y(2) = st%eqs%atm_point%log10_temperature + 1.0d-6'
 
 [[mutation]]
-id = 'envelope-fallback-01'
-check = 'fallback: above the table: switched to gray, ierr = 0'
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = '         switched_to_gray = .true.'
-new = '         switched_to_gray = .false.'
-
-[[mutation]]
-id = 'envelope-fallback-02'
-check = "fallback: the integration is the gray atmosphere's"
-file = 'core/envelope/envelope_integration_kernel.f90'
-old = 'st%eqs%atm_choice = atm_eddington_gray'
-new = 'st%eqs%atm_choice = 1'
-
-[[mutation]]
 id = 'envelope-driver-01'
 check = "atm_get: on the table: photosphere_logP the table's"
 file = 'core/envelope/envelope_integration.f90'
 old = 's%photosphere_logP = log10_photo_pressure'
 new = 's%photosphere_logP = 0.0d0'
 
+# bug_sweep M321: a surface outside the Allard tables is the kernel's
+# error; the model-point callers switch to gray first.
 [[mutation]]
-id = 'envelope-driver-02'
-check = 'atm_get: above the table: the choice in use is gray'
-file = 'core/envelope/envelope_integration.f90'
-old = 'if (switched_to_gray) s%atm_choice_in_use = atm_eddington_gray'
-new = 'if (.false.) s%atm_choice_in_use = atm_eddington_gray'
+id = 'envelope-m321-01'
+check = "outside the table: the kernel's error and its event"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'values=[st%eqs%log10_teff, st%eqs%log10_gravity])'
+new = 'values=[st%eqs%log10_gravity, st%eqs%log10_teff])'
 
 [[mutation]]
-id = 'envelope-gray-02'
-check = 'gray photosphere: ierr = 0'
-file = 'core/envelope/envelope_integration.f90'
-old = 'cfg%atm_choice = atm_eddington_gray'
-new = 'cfg%atm_choice = 3'
+id = 'envelope-m321-02'
+check = 'atm_get: above the table, untested: ierr 1, the choice kept'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'if (allard_lookup_failed) then'
+new = 'if (.false.) then'
 
 [[mutation]]
-id = 'envelope-gray-03'
-check = 'gray photosphere: T = Teff'
+id = 'envelope-m321-03'
+check = 'leave_table_outside_point: on the table, kept'
 file = 'core/envelope/envelope_integration.f90'
-old = 'log10_temperature = atm_point%log10_temperature'
-new = 'log10_temperature = atm_point%log10_pressure'
+old = 'if (atm_table_covers(s%atm_choice_in_use, log10_teff, log10_gravity)) return'
+new = 'if (.false.) return'
+
+[[mutation]]
+id = 'envelope-m321-04'
+check = 'leave_table_outside_point: above it, gray'
+file = 'core/envelope/envelope_integration.f90'
+old = 's%atm_choice_in_use = atm_eddington_gray'
+new = 's%atm_choice_in_use = s%atm_choice_in_use'
+
+[[mutation]]
+id = 'envelope-m321-05'
+check = "atm_get: then the gray atmosphere, the kernel's"
+file = 'core/envelope/envelope_integration.f90'
+old = 'cfg%atm_choice = s%atm_choice_in_use'
+new = 'cfg%atm_choice = 4'
+
+# bug_sweep M405, M393: each stored atmosphere column is the point's own.
+[[mutation]]
+id = 'envelope-atmcol-01'
+check = "atmosphere: each point's columns are its own physics"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_electron_mean_weight_inverse(k) = pt%electron_mean_weight_inverse'
+new = 'atm_points%atmo_electron_mean_weight_inverse(k) = 0.0d0'
+
+[[mutation]]
+id = 'envelope-atmcol-02'
+check = "atmosphere: each point's columns are its own physics"
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnt'
+new = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnp'
+
+# bug_sweep M360: the atmosphere's nabla is the T(tau) relation's gradient.
+[[mutation]]
+id = 'envelope-m360-01'
+check = 'atmosphere: nabla = d log T/d log P of the T(tau) (M360)'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_gradients(2,k) = ttau_dlogt_dlogtau(tau, st%eqs%atm_choice)/st%dydx(1)'
+new = 'atm_points%atmo_gradients(2,k) = pt%adiabatic_gradient'
+
+[[mutation]]
+id = 'envelope-m360-02'
+check = 'atmosphere: gray nabla = grad_rad (M360)'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_gradients(1,k) = radiative_gradient'
+new = 'atm_points%atmo_gradients(1,k) = 1.0001d0*radiative_gradient'
 
 # bug_sweep M393: the envelope points keep 1/mu_e for the profile.
 [[mutation]]

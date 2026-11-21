@@ -1017,7 +1017,7 @@ module star_info_lib
 ! gravothermal, alpha captures, the extra energy sources), scaled to sum
 ! to L(nz) [Lsun]; structure_equations, observables, henyey_iteration,
 ! model_files. Summed every iteration, rescaled again after convergence
-! (renormalize_luminosity_breakdown); compute_timestep reads it; read from
+! (renormalize_luminosity_breakdown, before compute_timestep), which reads it; read from
 ! YREC7/MODEL2 files, zeroed by the .mod reader.
             real(dp) :: luminosity_breakdown_lsun(n_lum_channels)
 ! gas-pressure fraction P_gas/P [-]; structure_equations

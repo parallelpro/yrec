@@ -10,10 +10,11 @@ wind, disk locking to 1 Myr at 18.4 d), run to the solar age, against
                        within 1%, L and R within 1e-4, the surface Z/X
                        within 1% of 0.02292, and the surface Li7 2.3 dex
                        below its initial value within 1%. L and R are
-                       checked in the deck's units, the IAU nominal
-                       3.828e33 erg/s and 6.957e10 cm; the paper prints
-                       3.827e33 and 6.958e10, against which the model is
-                       outside the paper's 1e-4 (an expected failure)
+                       checked in the deck's units, the IAU 2015 nominal
+                       3.828e33 erg/s and 6.957e10 cm, which the decks keep
+                       (the owner's decision, 2026-11-20, M399); the paper
+                       prints 3.827e33 and 6.958e10, 2.6e-4 and 1.4e-4 away
+                       (recorded, not a tolerance)
   a budget             J(t) = J_0 - int torque dt, the torque re-derived
                        here from the published law (van Saders &
                        Pinsonneault 2013, ApJ 776, 67, eqs. 1 and 2, which
@@ -82,8 +83,13 @@ MATT_K2 = 0.0506
 # The release paper's section 3.1 as printed: "Solar models require L =
 # Lsun, 3.827e33 erg/s, and R = Rsun, 6.958e10 cm, at the solar age,
 # 4.568 Gyr, within one part in 10^-4" (read in the repository's PDF).
+# The decks keep the IAU 2015 nominal values (Resolution B3: 3.828e33
+# erg/s and 6.957e10 cm) by the owner's decision of 2026-11-20 (M399,
+# V13); the printed ones are recorded beside them.
 PAPER_LSUN_CGS = 3.827e33
 PAPER_RSUN_CM = 6.958e10
+IAU2015_LSUN_CGS = 3.828e33
+IAU2015_RSUN_CM = 6.957e10
 
 LANDMARK_AGES = (1.0e8, 5.0e8, 1.0e9, 2.0e9, 4.0e9)
 LANDMARK_MASSES = (0.1, 0.3, 0.5, 0.7, 0.9, 0.98)
@@ -94,8 +100,6 @@ TOL = {
     # the paper's own tolerances
     "period": 0.01,                # measured +0.015% of 25.4 d (25.404 d)
     "L_and_R": 2.0e-4,             # the paper: 1e-4; measured +8.3e-5 and +1.6e-5
-    "paper_L_and_R": 1.0e-4,       # the paper's, against its printed Lsun and Rsun:
-                                   # +3.4e-4 and -1.3e-4 (an expected failure)
     "Z_over_X": 0.01,              # measured -0.03% of 0.02292
     "lithium_dex": 0.023,          # 1% of 2.3 dex; measured -0.011 dex (-0.21 before V9's fix)
     # the budget, from the end of disk locking: the torque is known at
@@ -351,22 +355,21 @@ def test_published_solar_calibration(run):
     assert abs(record("(Z/X)/0.02292 - 1", row["surface_z_div_x"] / 0.02292 - 1.0)) <= TOL["Z_over_X"]
 
 
-@pytest.mark.xfail(strict=True, reason="V13 (docs/PHYSICS_VALIDATION.md; docs/bug_sweep.md M399, open): the "
-                   "release paper prints Lsun = 3.827e33 erg/s and Rsun = 6.958e10 cm, the testsuite's decks set "
-                   "the IAU nominal 3.828e33 and 6.957e10; against the printed values the model's L is +3.4e-4 "
-                   "and its R -1.3e-4, outside the paper's 1e-4")
 def test_published_solar_units(run):
-    """The paper's solar L and R as it prints them, within its 1e-4. The
-    deck is calibrated to its own solar_luminosity_cgs and
-    solar_radius_cgs (test_published_solar_calibration), which are not
-    the printed numbers: the paper's text or the decks' units are to be
-    corrected (the authors' decision)."""
+    """The solar units the deck runs with are the IAU 2015 nominal
+    3.828e33 erg/s and 6.957e10 cm (the decks' choice, kept by the owner
+    on 2026-11-20 over the paper's printed 3.827e33 and 6.958e10: M399,
+    V13). Without them in the deck the run would take the controls'
+    defaults (3.8515e33 and 6.9598e10), and test_published_solar_calibration's
+    L/Lsun and R/Rsun would be against other units. The model's L and R
+    against the printed values are recorded, not checked."""
+    assert record("solar_luminosity_cgs (erg/s)", run.lsun) == IAU2015_LSUN_CGS
+    assert record("solar_radius_cgs (cm)", run.rsun) == IAU2015_RSUN_CM
     row = {k: v[-1] for k, v in run.h.items()}
-    lum = record("L/3.827e33 - 1 (the paper's printed Lsun)",
-                 10.0 ** row["log_L"] * run.lsun / PAPER_LSUN_CGS - 1.0)
-    rad = record("R/6.958e10 - 1 (the paper's printed Rsun)",
-                 10.0 ** row["log_R"] * run.rsun / PAPER_RSUN_CM - 1.0)
-    assert abs(lum) <= TOL["paper_L_and_R"] and abs(rad) <= TOL["paper_L_and_R"]
+    record("L/3.827e33 - 1 (the paper's printed Lsun; recorded)",
+           10.0 ** row["log_L"] * run.lsun / PAPER_LSUN_CGS - 1.0)
+    record("R/6.958e10 - 1 (the paper's printed Rsun; recorded)",
+           10.0 ** row["log_R"] * run.rsun / PAPER_RSUN_CM - 1.0)
 
 
 def lithium_depletion(run):

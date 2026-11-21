@@ -198,7 +198,13 @@ end function deuterium_rate
 ! exponential decay with the rate interpolated linearly in time between
 ! its start- and end-of-step values (rate_start_zone, rate_end_zone, per
 ! s, from deuterium_rate; surviving_fraction). D + p -> He3: X changes by D/2 and He3 by
-! -3D/2 of the deuterium burned. Under mass accretion the outermost
+! -3D/2 of the deuterium burned, on top of the region's current X and
+! He3 (composition, as the step's earlier stages left them: the
+! network's burning, the homogenization, settling and the clipping);
+! deuterium itself burns from its start-of-step value with the start-
+! and end-of-step rates (bug_sweep M89: the F77's DBURN, and the port
+! until round 3D, started X and He3 from the start of the step too,
+! which undid the step's other changes to them). Under mass accretion the outermost
 ! region blends in the gas accreted over the step (accretion),
 ! mass-weighted. Below min_deuterium (after that blend) the region's
 ! deuterium is set to zero.
@@ -215,7 +221,8 @@ pure subroutine burn_deuterium_region(zone_begin, zone_end, num_zones, &
       use composition_layout, only: i_h1, i_he3, i_h2
       integer, intent(in) :: zone_begin, zone_end, num_zones
       real(dp), intent(in) :: shell_mass(:)
-! composition: out, the region's new X, He3 and D (star%xa layout)
+! composition: in, the region's current X and He3 (star%xa layout);
+! out, its new X, He3 and D
       real(dp), intent(inout) :: composition(:,:)
 ! timestep in s; the start-of-step composition; the deuterium rates per
 ! shell at the start and end of the step (per s); the gas accreted over
@@ -233,13 +240,13 @@ pure subroutine burn_deuterium_region(zone_begin, zone_end, num_zones, &
       logical :: surface
       integer :: k
 
-! the region's start-of-step X, D, He3 and rates (mass-weighted over a
-! mixed region)
+! the region's current X and He3, its start-of-step D, and its rates
+! (mass-weighted over a mixed region)
       if (zone_begin == zone_end) then
          region_mass = shell_mass(zone_begin)
-         hydrogen = xa_start(i_h1, zone_begin)
+         hydrogen = composition(i_h1, zone_begin)
          deuterium = xa_start(i_h2, zone_begin)
-         helium3 = xa_start(i_he3, zone_begin)
+         helium3 = composition(i_he3, zone_begin)
          rate_start = rate_start_zone(zone_begin)
          rate_end = rate_end_zone(zone_begin)
       else
@@ -253,9 +260,9 @@ pure subroutine burn_deuterium_region(zone_begin, zone_end, num_zones, &
             region_mass = region_mass + shell_mass(k)
             rate_start = rate_start + shell_mass(k)*rate_start_zone(k)
             rate_end = rate_end + shell_mass(k)*rate_end_zone(k)
-            hydrogen = hydrogen + xa_start(i_h1, k)*shell_mass(k)
+            hydrogen = hydrogen + composition(i_h1, k)*shell_mass(k)
             deuterium = deuterium + xa_start(i_h2, k)*shell_mass(k)
-            helium3 = helium3 + xa_start(i_he3, k)*shell_mass(k)
+            helium3 = helium3 + composition(i_he3, k)*shell_mass(k)
          end do
          rate_start = rate_start/region_mass
          rate_end = rate_end/region_mass

@@ -146,6 +146,7 @@ subroutine compute_atmosphere_derivs(log10_optical_depth, y, dydx, &
       pt%opacity = kap_res(i_kap)
       pt%dlnkap_dlnrho = kap_res(i_dlnkap_dlnrho)
       pt%dlnkap_dlnt = kap_res(i_dlnkap_dlnt)
+      pt%electron_mean_weight_inverse = eos_res%electron_mean_weight_inverse
 
       return
 end subroutine compute_atmosphere_derivs
