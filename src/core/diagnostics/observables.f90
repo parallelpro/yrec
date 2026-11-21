@@ -41,9 +41,15 @@ module observables
 ! chlorine (37Cl) detectors averaged over each flux's spectrum, in units
 ! of 1e-46 cm^2, in that order. With the fluxes in 1e10 cm^-2 s^-1 the
 ! detector's capture rate sum_i sigma_i phi_i is in SNU (1e-36 captures
-! per target atom per second). The values are the F77 WRTOUT's (Sources).
+! per target atom per second). Gallium: the eight best values of J. N.
+! Bahcall, "Gallium solar neutrino experiments: Absorption cross
+! sections, neutrino spectra, and predicted event rates", Phys. Rev. C
+! 56, 3391 (1997), arXiv:hep-ph/9710491, eqs. 25, 41, 37, 40, 26, 28, 31
+! and 34 (pp 11.72, pep 204, hep 7.14e-42 cm^2, 7Be 71.7, 8B 2.40e-42
+! cm^2, 13N 60.4, 15O 113.7, 17F 113.9); chlorine: the F77 WRTOUT's
+! (Sources).
       real(dp), parameter :: gallium_capture_cross_section(n_detected_fluxes) = &
-           [1.18D1,2.15D2,7.14D4,7.17D1,2.40D4,6.04D1,1.137D2,1.139D2]
+           [1.172D1,2.04D2,7.14D4,7.17D1,2.40D4,6.04D1,1.137D2,1.139D2]
       real(dp), parameter :: chlorine_capture_cross_section(n_detected_fluxes) = &
            [0.0D0,1.6D1,4.26D4,2.4D0,1.14D4,1.7D0,6.8D0,6.9D0]
 
@@ -468,11 +474,11 @@ end subroutine compute_h_shell_boundaries
 !    call. WRTOUT's core-boundary radius, which read the previous call's
 !    interpolation fraction through an FX/FX2 typo and was never used, is
 !    not carried over.
-! 2. The capture cross sections are WRTOUT's DATA statements (GASNUF and
-!    CLSNUF), which name no source. Gallium: the hep, 7Be, 8B, 13N, 15O
-!    and 17F values are those of Bahcall 1997, Phys. Rev. C 56, 3391
-!    (7.14e4, 71.7, 2.40e4, 60.4, 113.7 and 113.9); that paper's pp and
-!    pep values are 11.72 and 204, where the table has 11.8 and 215.
+! 2. The capture cross sections were WRTOUT's DATA statements (GASNUF
+!    and CLSNUF), which name no source. Gallium: six of WRTOUT's eight
+!    were Bahcall 1997's (above); its pp and pep, 11.8 and 215, were
+!    older, and Bahcall 1997's 11.72 and 204 replaced them in round 3D
+!    (2026-11-21; docs/bug_sweep.md M397).
 !    Chlorine: the 8B value is that of Bahcall et al. 1996, Phys. Rev. C
 !    54, 411 (1.14e4); the others were not traced to a paper.
 end module observables
