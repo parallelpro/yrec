@@ -49,7 +49,7 @@ module envelope_integration_kernel
       use eos_lib, only: eos_get, eos_result
       use kap_lib, only: i_kap, i_log10_kap, kap_get, num_kap_results
       use atm_lib, only: atm_choice_is_tabulated, atm_get_surface_pt, &
-           ttau_photosphere_x_limit, ttau_start_log10_temperature
+           ttau_photosphere_x_limit, ttau_start_log10_temperature, ttau_dlogt_dlogtau
       use physical_constants, only: cdelrl, gas_constant, ln10, radiation_constant_over_3
       use math_lib
       implicit none
@@ -211,9 +211,6 @@ module envelope_integration_kernel
 ! start still past the photosphere there will stay past it.
       real(dp), parameter :: start_density_divisor = 10.0d0
       integer, parameter, public :: max_start_tries = 12
-! An atmosphere point's gradient is the radiative one up to this margin
-! above the adiabatic gradient, and the adiabatic one beyond it.
-      real(dp), parameter :: radiative_gradient_margin = 1.0d-6
 ! The EOS derivatives are always requested: the integrands store them
 ! in the point's physics for atm_points and env_points.
       logical, parameter :: want_eos_derivatives = .true.
@@ -653,14 +650,20 @@ end subroutine limit_atmosphere_step
 !   the one of the temperature-gradient routine (legacy TPGRAD),
 !     grad_rad = 3 kappa L P / (64 pi sigma G M T^4) f_T/f_P,
 !   with 10^cdelrl = 3/(64 pi sigma), L = luminosity_linear Lsun and M
-!   the total mass; grad is grad_rad where grad_rad <= grad_ad + 1e-6
-!   (radiative_gradient_margin), and grad_ad above.
+!   the total mass. grad is the gradient the atmosphere's temperature
+!   has, d log T/d log P along the T(tau) relation it integrates:
+!   ttau_dlogt_dlogtau over d log P/d log tau (dydx at the stored point),
+!   in every layer, stable or not (no convection is computed in the
+!   atmosphere). For the Eddington gray relation that is grad_rad when
+!   L, R, g and Teff agree (kappa P/(4 g (tau + 2/3)) both; bug_sweep
+!   M360: the F77 and the port wrote grad_ad where grad_rad exceeded
+!   grad_ad + 1e-6, while the temperature followed the relation).
 subroutine store_atmosphere_point(st, cfg, k, atm_points)
       type(integration_state), intent(inout) :: st
       type(envint_config), intent(in) :: cfg
       integer, intent(in) :: k
       type(atmosphere_structure_state), intent(inout) :: atm_points
-      real(dp) :: beta, tau, depth_step, radiative_gradient, gradient
+      real(dp) :: beta, tau, depth_step, radiative_gradient
 
       associate (point => st%eqs%atm_point, pt => st%eqs%pt)
       beta = 1.0d0 - radiation_constant_over_3* &
@@ -694,13 +697,8 @@ subroutine store_atmosphere_point(st, cfg, k, atm_points)
            exp(ln10*(pt%log10_pressure-cfg%log10_total_mass-4.0d0*pt%log10_temperature &
            +cfg%log10_solar_luminosity-cfg%log10_gravitational_constant+ &
            cdelrl))*st%eqs%temperature_rotation_factor/st%eqs%pressure_rotation_factor
-      if (radiative_gradient-pt%adiabatic_gradient <= radiative_gradient_margin) then
-         gradient = radiative_gradient
-      else
-         gradient = pt%adiabatic_gradient
-      end if
       atm_points%atmo_gradients(1,k) = radiative_gradient
-      atm_points%atmo_gradients(2,k) = gradient
+      atm_points%atmo_gradients(2,k) = ttau_dlogt_dlogtau(tau, st%eqs%atm_choice)/st%dydx(1)
       atm_points%atmo_gradients(3,k) = pt%adiabatic_gradient
       atm_points%num_atm_points = k
       end associate

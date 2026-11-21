@@ -18,6 +18,8 @@ depth: the first step is measured from tau = 0               2.0E-10  ok
 depth: each step is dtau over the mean rho kappa             5.1E-10  ok
 -- atmosphere columns
 atmosphere: each point's columns are its own physics         0.0E+00  ok
+atmosphere: nabla = d log T/d log P of the T(tau) (M360)     3.1E-15  ok
+atmosphere: gray nabla = grad_rad (M360)                     1.4E-14  ok
 -- reference
 atmosphere steps = RK4 (log P)                               5.5E-08  ok
 envelope steps = RK4 (log m, log T, log r)                   6.0E-08  ok

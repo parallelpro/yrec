@@ -362,9 +362,10 @@ def check_atmosphere_equations(b):
 
 
 def check_atmosphere_gradient_everywhere(b):
-    """dlnT/dlnP is the file's nabla in every atmosphere layer (defect V3:
-    where the atmosphere is convectively unstable the file holds grad_ad,
-    while the temperature follows the T(tau) relation, grad_rad)."""
+    """dlnT/dlnP is the file's nabla in every atmosphere layer (V3, M360,
+    fixed in round 3D: the atmosphere's nabla is the gradient of the T(tau)
+    relation its temperature follows, where it held grad_ad in layers
+    that are convectively unstable)."""
     t = vm.structure_terms(b.cols)
     grad = worst(vm.pair_defects(t["lnT"], t["lnP"], b.cols["nabla"], b.iph, b.n - 1))
     assert record("V3: atmosphere dlnT/dlnP = nabla, every layer", grad) <= TOL["atmosphere_gradient_pair"], b.label
@@ -649,8 +650,6 @@ def test_brunt_is_not_positive_in_convection(models):
         check_brunt_sign_in_convection(b)
 
 
-@pytest.mark.xfail(strict=True, reason="V3, M360 (docs/PHYSICS_VALIDATION.md, docs/bug_sweep.md): the atmosphere's nabla is "
-                   "grad_ad where it is convectively unstable, its T(tau) follows grad_rad")
 def test_atmosphere_gradient_everywhere(models):
     for b in models:
         check_atmosphere_gradient_everywhere(b)

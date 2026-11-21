@@ -448,15 +448,18 @@ subroutine check_atmosphere_columns()
       use envelope_integrands, only: gamma1_from_eos_derivatives
       type(point_physics) :: pt
       type(atmosphere_point_state) :: point
-      real(dp) :: y(1), dydx(1), worst, gamma1
+      real(dp) :: y(1), dydx(1), worst, gamma1, x, worst_gradient, worst_gray
       integer :: k, saha_iterations, jerr
 
       call integrate(base_cfg)
       worst = 0.0_dp
+      worst_gradient = 0.0_dp
+      worst_gray = 0.0_dp
       do k = 1, atm_points%num_atm_points
          y(1) = atm_points%atmo_log10_pressure(k)
          saha_iterations = 0
-         call compute_atmosphere_derivs(log10_tau_of(atm_points%atmo_log10_temperature(k)), &
+         x = log10_tau_of(atm_points%atmo_log10_temperature(k))
+         call compute_atmosphere_derivs(x, &
               y, dydx, 1.0_dp, log10_gravity, .true., .true., log10_teff, x_surface, &
               z_surface, saha_iterations, atm_eddington_gray, base_cfg%hsra_log_t_offset, &
               composition, point, pt, jerr)
@@ -464,6 +467,12 @@ subroutine check_atmosphere_columns()
          gamma1 = gamma1_from_eos_derivatives(pt%dlnrho_dlnp, pt%dlnrho_dlnt, &
               pt%specific_heat_cp, point%log10_pressure, point%log10_density, &
               point%log10_temperature)
+! M360: nabla is d log T/d log P along the gray T(tau), (tau/(4 (tau +
+! 2/3)))/(d log P/d log tau), which is grad_rad for this surface
+         worst_gradient = max(worst_gradient, relative(10.0_dp**x/(4.0_dp*(10.0_dp**x + &
+              2.0_dp/3.0_dp))/dydx(1), atm_points%atmo_gradients(2,k)))
+         worst_gray = max(worst_gray, relative(atm_points%atmo_gradients(1,k), &
+              atm_points%atmo_gradients(2,k)))
          worst = max(worst, &
               abs(pt%log10_density - atm_points%atmo_log10_density(k)), &
               relative(pt%opacity, atm_points%atmo_opacity(k)), &
@@ -478,6 +487,10 @@ subroutine check_atmosphere_columns()
       end do
       call report('atmosphere: each point''s columns are its own physics', worst, &
            atm_points%num_atm_points > 2 .and. worst <= 1.0e-9_dp)
+      call report('atmosphere: nabla = d log T/d log P of the T(tau) (M360)', worst_gradient, &
+           atm_points%num_atm_points > 2 .and. worst_gradient <= 1.0e-9_dp)
+      call report('atmosphere: gray nabla = grad_rad (M360)', worst_gray, &
+           atm_points%num_atm_points > 2 .and. worst_gray <= 1.0e-6_dp)
 end subroutine check_atmosphere_columns
 
 ! |a/b - 1|, or |a - b| where b is 0

@@ -274,11 +274,26 @@ subroutine ttau_checks()
       call report("ttau hsra: the fit at tau = 1 (log Teff 3.762) is 3.786755164513735", &
            abs(ttau_log10_temperature(1.0d0, log_teff, atm_hsra, hsra_offset) - &
            3.786755164513735d0), 2.0d-15)
+! the slope d log T/d log tau of each relation (bug_sweep M360) against
+! a centred difference of log T in log tau (step 1e-4 in log10 tau), from
+! tau = 1e-3 to 10
+      err = 0.0d0
+      do choice = atm_eddington_gray, atm_hsra
+         do k = 0, 40
+            tau = exp10(-3.0d0 + 0.1d0*k)
+            value = (ttau_log10_temperature(tau*exp10(1.0d-4), log_teff, choice, hsra_offset) - &
+                 ttau_log10_temperature(tau*exp10(-1.0d-4), log_teff, choice, hsra_offset))/2.0d-4
+            err = max(err, abs(ttau_dlogt_dlogtau(tau, choice) - value))
+         end do
+      end do
+      call report("ttau: d log T/d log tau of each relation = its centred difference (M360)", &
+           err, 1.0d-8)
 ! a choice that is not a relation
       call report_true("ttau: a table's choice gives NaN, not a relation", &
            ieee_is_nan(ttau_log10_temperature(1.0d0, log_teff, atm_kurucz, 0.0d0)) .and. &
            ieee_is_nan(ttau_start_log10_temperature(log_teff, atm_allard, 0.0d0)) .and. &
-           ieee_is_nan(ttau_photosphere_x_limit(atm_castelli_kurucz)))
+           ieee_is_nan(ttau_photosphere_x_limit(atm_castelli_kurucz)) .and. &
+           ieee_is_nan(ttau_dlogt_dlogtau(1.0d0, atm_kurucz)))
 end subroutine ttau_checks
 
 ! The Kurucz and Castelli/Kurucz lookups, at the kernel: the tables read

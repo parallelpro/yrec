@@ -66,6 +66,7 @@ ttau: Eddington's and Krishna-Swamy's start is their T at tau -> 0              
 ttau eddington: T^4 is linear in tau + 2/3 (the gray law)                            8.33E-17  ok
 ttau: T rises with tau from 1e-3 to 10 in each relation                              0.00E+00  ok
 ttau hsra: the fit at tau = 1 (log Teff 3.762) is 3.786755164513735                  4.44E-16  ok
+ttau: d log T/d log tau of each relation = its centred difference (M360)             4.83E-10  ok
 ttau: a table's choice gives NaN, not a relation                                     0.00E+00  ok
 kurucz: exact at every node below log Teff 4.5                                       0.00E+00  ok
 kurucz: continuous across the log Teff rows (log g 4.37)                             2.09E-08  ok

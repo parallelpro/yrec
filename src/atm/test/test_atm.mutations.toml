@@ -362,3 +362,11 @@ check = 'atm_reenters_table, atm_table_covers: a model and its triangle (M321)'
 file = 'atm/atm_lib.f90'
 old = 'log10_teff < gray_switch_log_teff(atm_choice) .and. &'
 new = 'log10_teff < gray_switch_log_teff(atm_choice) .or. &'
+
+# bug_sweep M360: the slope of each T(tau) relation.
+[[mutation]]
+id = 't_tau-m360-01'
+check = 'ttau: d log T/d log tau of each relation = its centred difference (M360)'
+file = 'atm/t_tau_relations.f90'
+old = 'slope = tau*(1.0d0 + dq_dtau)/(4.0d0*(tau + q))'
+new = 'slope = tau/(4.0d0*(tau + q))'

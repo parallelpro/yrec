@@ -354,6 +354,21 @@ file = 'core/envelope/envelope_integration_kernel.f90'
 old = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnt'
 new = 'atm_points%atmo_dlnrho_dlnt(k) = pt%dlnrho_dlnp'
 
+# bug_sweep M360: the atmosphere's nabla is the T(tau) relation's gradient.
+[[mutation]]
+id = 'envelope-m360-01'
+check = 'atmosphere: nabla = d log T/d log P of the T(tau) (M360)'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_gradients(2,k) = ttau_dlogt_dlogtau(tau, st%eqs%atm_choice)/st%dydx(1)'
+new = 'atm_points%atmo_gradients(2,k) = pt%adiabatic_gradient'
+
+[[mutation]]
+id = 'envelope-m360-02'
+check = 'atmosphere: gray nabla = grad_rad (M360)'
+file = 'core/envelope/envelope_integration_kernel.f90'
+old = 'atm_points%atmo_gradients(1,k) = radiative_gradient'
+new = 'atm_points%atmo_gradients(1,k) = 1.0001d0*radiative_gradient'
+
 # bug_sweep M393: the envelope points keep 1/mu_e for the profile.
 [[mutation]]
 id = 'envelope-mue-01'

@@ -86,7 +86,7 @@ PUBLIC = {
             "atm_table_covers", "atm_note_point_outside",
             "ttau_log10_temperature",
             "ttau_start_log10_temperature", "ttau_photosphere_x_limit",
-            "hsra_t_tau_offset"},
+            "hsra_t_tau_offset", "ttau_dlogt_dlogtau"},
     # net/'s public procedures: what net_lib re-exports (2026-10 names;
     # Timmes' sneut/azbar/ifermi12/zfermim12 keep theirs).
     # cross_section_scales_from_sstandard: the controls read maps the

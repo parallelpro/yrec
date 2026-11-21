@@ -7,6 +7,9 @@
 !     ttau_start_log10_temperature  log10 T where the integration starts
 !                                   (tau -> 0)
 !     ttau_photosphere_x_limit      log10 tau where it ends, at T = Teff
+!     ttau_dlogt_dlogtau            d log T / d log tau of the relation (the
+!                                   atmosphere's temperature gradient is
+!                                   this over d log P / d log tau)
 !     hsra_t_tau_offset             the HSRA fit at tau = 2/3, the run's
 !                                   HSRA offset
 ! The relations (atm_choice; atm_choices names them):
@@ -20,7 +23,7 @@
 ! A table's choice (3-5), or an unknown one, gives NaN: the envelope
 ! integrates a relation only when no table gave the surface, and
 ! atm_init refuses an unknown choice. Adding a relation is a case in each
-! of the three functions and a row in atm_choices.
+! of the four functions and a row in atm_choices.
 module t_tau_relations
       use, intrinsic :: iso_fortran_env, only: dp => real64
       use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan
@@ -30,7 +33,7 @@ module t_tau_relations
       implicit none
       private
       public :: ttau_log10_temperature, ttau_start_log10_temperature, &
-           ttau_photosphere_x_limit, hsra_t_tau_offset
+           ttau_photosphere_x_limit, hsra_t_tau_offset, ttau_dlogt_dlogtau
 
 ! (1/4) log10(3/4), the Eddington and Krishna-Swamy relations' constant:
 ! quarter_log10_three_quarters() computes it at each call (a parameter
@@ -85,6 +88,44 @@ pure function ttau_log10_temperature(tau, log10_teff, atm_choice, hsra_log_t_off
          log10_t = not_a_relation()
       end select
 end function ttau_log10_temperature
+
+! ---------------------------------------------------------------
+! d log T / d log tau of the chosen relation at optical depth tau (the
+! same in natural and base-10 logarithms), for the atmosphere's
+! temperature gradient d log T / d log P = (d log T / d log tau) /
+! (d log P / d log tau) (bug_sweep M360):
+!   Eddington:     tau / (4 (tau + 2/3));
+!   Krishna-Swamy: tau (1 + q'(tau)) / (4 (tau + q(tau))),
+!                  q' = 0.815 * 2.54 exp(-2.54 tau) + 0.025 * 30 exp(-30 tau);
+!   HSRA:          the fit's derivative in log10 tau, sum_k k c_k (log10 tau)^(k-1).
+pure function ttau_dlogt_dlogtau(tau, atm_choice) result(slope)
+      real(dp), intent(in) :: tau
+      integer, intent(in) :: atm_choice
+      real(dp) :: slope
+      real(dp) :: q, dq_dtau, decay1, decay2, log10_tau, power
+      integer :: k
+
+      select case (atm_choice)
+      case (atm_eddington_gray)
+         slope = tau/(4.0d0*(tau + cc23))
+      case (atm_krishna_swamy)
+         decay1 = exp(-ks_k1*tau)
+         decay2 = exp(-ks_k2*tau)
+         q = ks_q_far - ks_a1*decay1 - ks_a2*decay2
+         dq_dtau = ks_a1*ks_k1*decay1 + ks_a2*ks_k2*decay2
+         slope = tau*(1.0d0 + dq_dtau)/(4.0d0*(tau + q))
+      case (atm_hsra)
+         log10_tau = log10(tau)
+         slope = hsra_coefficients(1)
+         power = 1.0d0
+         do k = 2, ubound(hsra_coefficients, 1)
+            power = power*log10_tau
+            slope = slope + k*hsra_coefficients(k)*power
+         end do
+      case default
+         slope = not_a_relation()
+      end select
+end function ttau_dlogt_dlogtau
 
 ! ---------------------------------------------------------------
 ! Starting log10 T for the atmosphere integration (tau near zero;

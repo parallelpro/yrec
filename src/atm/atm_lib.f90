@@ -21,7 +21,7 @@
 !                          a point (the Allard tables' range and rows),
 !                          and the note when it does not
 !     ttau_log10_temperature, ttau_start_log10_temperature,
-!     ttau_photosphere_x_limit, hsra_t_tau_offset
+!     ttau_photosphere_x_limit, hsra_t_tau_offset, ttau_dlogt_dlogtau
 !                          the analytic T-tau relations (t_tau_relations)
 ! It keeps the run's settings and tables, and it reports what the table
 ! lookups return (atm_messages); the lookups and the T-tau relations are
@@ -40,7 +40,8 @@ module atm_lib
       use kurucz_atmosphere, only: interpolate_surface_pressure
       use allard_atmosphere, only: interpolate_allard_surface, allard_lookup_result
       use t_tau_relations, only: ttau_log10_temperature, &
-           ttau_start_log10_temperature, ttau_photosphere_x_limit, hsra_t_tau_offset
+           ttau_start_log10_temperature, ttau_photosphere_x_limit, hsra_t_tau_offset, &
+           ttau_dlogt_dlogtau
       use atm_messages, only: report_surface_pressure_outside, report_table_spline_failure, &
            report_allard_teff_above, report_allard_gravity_outside, report_allard_teff_below, &
            report_allard_gravity_outside_row, report_polint_failure, report_unknown_choice, &
@@ -55,7 +56,7 @@ module atm_lib
       public :: atm_leaves_table, atm_reenters_table, atm_note_choice_switch
       public :: atm_table_covers, atm_note_point_outside
       public :: ttau_log10_temperature, ttau_start_log10_temperature, &
-           ttau_photosphere_x_limit, hsra_t_tau_offset
+           ttau_photosphere_x_limit, hsra_t_tau_offset, ttau_dlogt_dlogtau
 
 ! The run's settings and tables: atm_init installs them, and nothing else
 ! writes them. Each atm_init starts from every table's unread state, its
