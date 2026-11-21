@@ -5404,3 +5404,47 @@ skipped, 4 xfailed. The round's defects are M407-M411 (bug_sweep: 480 items, 340
 with a second calibration of the standard solar decks; M316 left open; the two variant rotating decks not
 calibrated; and the recommendations for M321, M405/M393, M406, M362's tolerance and the B list's group (c), for
 round 3D.
+
+### Round 3D (2026-11-20/21): the owner's decisions after rounds 3B and 3C
+One agent, one item per commit, from 782759f4 (the work directory's `notes/OWNER_DECISIONS_2026-11-20.md`); the
+byte-identical items run on the 56-deck set against the main tree's base and the 35 pins, the measured ones each
+against the previous item's snapshot.
+- **Decisions recorded:** M327's B part (the stop on a failed output envelope stays; M327 closed), M392 (the
+  fitted vertex's line stays removed), M146 (to net's round), M316 (left open for the authors), M364 (the variant
+  rotating decks not calibrated; their depletion and periods, and round 3C's scratch calibrations, in the entry).
+- **Byte-identical on the 56 decks and the 35 pins:** M406 (gray_photosphere and atm_table_is_loaded retired, with
+  their checks, mutations and boundary entry); M399 (the decks keep the IAU 2015 solar units; V13 is a passing
+  check, and the paper's printed values, +3.44e-4 in L and -1.28e-4 in R, are in PHYSICS_VALIDATION); M321 (one
+  test of the point for leaving and re-entering the Allard tables, at the surface boundary and at the model-point
+  callers of `atm_get`; the kernel's fallback is an error); M405 (traced: each stored atmosphere column is the
+  stored point's own; a test checks it); M393's atmosphere half (1/mu_e in the profile's atmosphere rows and the
+  pulse files' envelope and atmosphere rows); M360 (b) (the atmosphere's nabla is the T(tau) relation's gradient,
+  grad_rad for gray to 1.4e-14; V3 passes); M397 (Bahcall 1997's pp and pep gallium cross sections, cited: -0.55%
+  in the gallium rate of the GS98 solar deck).
+- **Measured:** M89 (the deuterium burn on the current X and He3: round-off, 53 decks); M333's option (the
+  luminosity channels renormalized before `compute_timestep`: only the horizontal-branch deck moves, bistable,
+  M402); M299's second half (conduction fades over 1 dex of log R below 0 instead of stopping, a named parameter:
+  round-off, 55 decks); the atomic weights (viscosity, conductive opacity and net take the constants set;
+  rescaling_kernels' table left, since it moves three decks by 3.6e-4 to 1.9e-3 dex: M415); M326 (the core
+  extension's density shift: 30 decks), then the standard GS solar deck calibrated again (log L -1.85e-4 to
+  +1.8e-5; the other three standard decks did not move) and the testsuite's rotating solar deck re-checked (2.284
+  dex, 25.408 d: within 1% and 0.1%, no recalibration).
+- The validation tier's strict expected failures left: M317's two.
+- Workflow note: `compare_decks` builds and runs the tree's `src`; nothing may build there, or run `mutate.py`
+  (which edits sources in place), while a compare runs.
+- bug_sweep: 484 items, 352 fixed, 132 open, with the round's four new defects registered at the merge: M412
+  (OPAL's 1/mu_e clamped to 0 in barely ionized gas), M413 (the pulse files' envelope 1/mu_e, fixed in the round),
+  M414 (the Allard solar deck run on to 13 Gyr fails to converge on the red giant branch), M415 (rescaling_kernels'
+  and eos_mixture's F77 atomic weights).
+
+**The integration** (merge 5b439b5c; the work directory's `notes/r3d_verify.log`): the agent's base and pins
+reproduced in the main tree (ALL IDENTICAL, 35 pins OK), the old ones backed up (`backups/pre_r3d`), the new ones
+installed (35 pin files changed, 11 of them in the version line only); builds rc 0; `make check` rc 0 (245 star
+contracts); `compare_decks --set all` ALL IDENTICAL, 35 pins OK; CI's pytest list (41 files), exact and tolerant,
+160 passed, 2 skipped, 2 xfailed; mutate core, kap, atm and net, 0 survived; the devel build and `devel_tests.py`,
+0 failed; the release rebuild; the MESA baselines reseeded and checked (2 passed, identical to the agent's); the
+validation tier with GYRE, 72 passed, 1 skipped, 2 xfailed (M317's two).
+
+**Back with the owner** (2026-11-21): M415's weights (adopt the constants set, moving three decks by 3.6e-4 to
+1.9e-3 dex, or keep the F77's); M299's fade width (1 dex of log R); M412's clamped 1/mu_e (keep and document, or a
+Saha value); a compare-set deck that reaches M321's path; the horizontal-branch deck, still bistable and unpinned.
