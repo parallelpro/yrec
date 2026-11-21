@@ -1,0 +1,171 @@
+! Retired from core/envelope/envelope_integration.f90 (gray_photosphere,
+! public), core/test/test_envelope_integration.f90 (check_gray_photosphere
+! and its four checks) and core/test/test_envelope_integration.mutations.toml
+! (envelope-gray-01..03), round 3D (2026-11-20); docs/bug_sweep.md M406.
+!
+! gray_photosphere integrated the Eddington gray atmosphere alone, at a
+! given Teff and g, into its own points: the accretion surface of the
+! accretion-entropy path after a failed Allard lookup (O19). That path
+! was retired in round 3B (core/step/retired/accretion_entropy.f90.txt,
+! M323), which left this procedure with no caller in the run. Removing it
+! moved nothing (no caller).
+!
+! To revive it (with the accretion-entropy path, or for a new caller):
+! 1. Put the subroutine below back in envelope_integration.f90 after
+!    envint_config_from_star, and add gray_photosphere to the module's
+!    public list. It uses the kernel (envint_config, envint_events,
+!    integrate_envelope_atmosphere), envelope_points' three state types,
+!    atm_lib's atm_eddington_gray and math_lib, and the module's own
+!    envint_config_from_star, surface_log10_radius_cm and
+!    report_envint_events.
+! 2. Put check_gray_photosphere (the block at the end of this file) back
+!    in test_envelope_integration.f90 with its section line
+!    ("-- gray photosphere") after "-- errors", `gray_photosphere` in the
+!    test's `use envelope_integration, only:`, the section's
+!    description in the program's header, and the three mutations at the
+!    end of this file in the test's manifest; re-pin the test's expected
+!    output for the section's five lines (they were, at 782759f4:
+!      -- gray photosphere
+!      gray photosphere: ierr = 0          0.0E+00  ok
+!      gray photosphere: log P = the kernel's   0.0E+00  ok
+!      gray photosphere: T = Teff          1.6E-11  ok
+!      gray photosphere: the star's atmosphere untouched  0.0E+00  ok
+!    in the test's column layout).
+! 3. tools/check_star_contracts.py --fix and tools/gen_star_docs.py.
+!
+
+!----------------------------------------------------------------------
+! gray_photosphere
+!----------------------------------------------------------------------
+! log P and log T at the photosphere (tau = 2/3, where T = Teff) of the
+! Eddington gray atmosphere (atm_choice 0) at log Teff and log g, for
+! the surface X, Z and composition: one integration of the atmosphere
+! alone (calc_envelope off), with the controls' atmosphere steps and
+! tolerance and no rotation (f_P = f_T = 1). Its points go to locals:
+! the star's atmosphere and envelope points, atm_point,
+! photosphere_logP and atm_choice_in_use are not written. The
+! integration's events are reported as atm_get's are; ierr is the
+! kernel's.
+!   star reads: log_L_lsun
+!   star writes: none
+subroutine gray_photosphere(s, log10_teff, log10_gravity, &
+     hydrogen_fraction, metal_fraction, surface_composition, &
+     log10_pressure, log10_temperature, ierr)
+      use envelope_integration_kernel, only: envint_config, envint_events, &
+           integrate_envelope_atmosphere
+      use envelope_points, only: envelope_structure_state, &
+           atmosphere_structure_state, atmosphere_point_state
+      use atm_lib, only: atm_eddington_gray
+      use math_lib
+      type(star_info), intent(in) :: s
+      real(dp), intent(in) :: log10_teff, log10_gravity
+      real(dp), intent(in) :: hydrogen_fraction, metal_fraction
+      real(dp), intent(in) :: surface_composition(:)
+      real(dp), intent(out) :: log10_pressure, log10_temperature
+      integer, intent(out) :: ierr
+! No rotational distortion, and no guess at the fitting point's
+! pressure (no envelope is integrated).
+      real(dp), parameter :: no_distortion = 1.0_dp, unused_pressure_limit = 0.0_dp
+      type(envint_config) :: cfg
+      type(envint_events) :: events
+! the integration's points, on the heap for their size
+      type(envelope_structure_state), allocatable :: env_points
+      type(atmosphere_structure_state), allocatable :: atm_points
+      type(atmosphere_point_state) :: atm_point
+      logical :: switched_to_gray
+      real(dp) :: log10_photo_pressure, luminosity, radius
+      integer :: saha_iterations
+
+      cfg = envint_config_from_star(s, surface_composition)
+      cfg%atm_choice = atm_eddington_gray
+      cfg%calc_envelope = .false.
+      allocate(env_points, atm_points)
+      env_points%num_env_points = 0
+      atm_points%num_atm_points = 0
+      luminosity = exp10(s%log_L_lsun)
+      radius = surface_log10_radius_cm(s, s%log_L_lsun, log10_teff)
+      saha_iterations = 0
+      log10_pressure = 0.0d0
+      log10_temperature = 0.0d0
+      call integrate_envelope_atmosphere(cfg, luminosity, no_distortion, &
+           no_distortion, log10_gravity, radius, log10_teff, &
+           hydrogen_fraction, metal_fraction, unused_pressure_limit, &
+           saha_iterations, env_points, atm_points, atm_point, &
+           switched_to_gray, log10_photo_pressure, events, ierr)
+      call report_envint_events(events, switched_to_gray, 0)
+      if (ierr /= 0) return
+      log10_pressure = atm_point%log10_pressure
+      log10_temperature = atm_point%log10_temperature
+end subroutine gray_photosphere
+
+! ---------------------------------------------------------------
+! The test (test_envelope_integration.f90), as it was:
+!
+!   gray photosphere  envelope_integration's gray_photosphere (the
+!               accretion surface after a failed Allard lookup, O19) at
+!               the test's Teff and g: ierr = 0; its log P is the
+!               kernel's gray photospheric pressure with the star's
+!               settings (within 1e-10 dex), and T = Teff (relative
+!               1e-6); the star's atmosphere point, atmosphere points,
+!               photospheric pressure and atmosphere choice are left as
+!               they were.
+
+
+! ---------------------------------------------------------------
+! gray_photosphere against the kernel's gray integration with the
+! star's settings, and the star's integration state it must not touch.
+subroutine check_gray_photosphere()
+      real(dp) :: log10_pressure, log10_temperature, dteff
+      real(dp), parameter :: unset = -7.0_dp
+      logical :: untouched
+
+      call integrate(base_cfg)
+      star%log_total_mass = log10_star_mass
+      star%log_L_lsun = 0.0_dp
+      star%atm_choice_in_use = atm_eddington_gray
+      star%atm_point%log10_pressure = unset
+      star%atm_point%log10_temperature = unset
+      star%atm_points%num_atm_points = -1
+      star%photosphere_logP = unset
+      call gray_photosphere(star, log10_teff, log10_gravity, x_surface, z_surface, &
+           composition, log10_pressure, log10_temperature, ierr)
+      call report('gray photosphere: ierr = 0', real(ierr, dp), ierr == 0)
+      call report('gray photosphere: log P = the kernel''s', &
+           abs(log10_pressure - log10_photo_pressure), &
+           abs(log10_pressure - log10_photo_pressure) <= 1.0e-10_dp)
+      dteff = abs(10.0_dp**(log10_temperature - log10_teff) - 1.0_dp)
+      call report('gray photosphere: T = Teff', dteff, dteff <= 1.0e-6_dp)
+      untouched = star%atm_point%log10_pressure == unset .and. &
+           star%atm_point%log10_temperature == unset .and. &
+           star%atm_points%num_atm_points == -1 .and. &
+           star%photosphere_logP == unset .and. &
+           star%atm_choice_in_use == atm_eddington_gray
+      call report('gray photosphere: the star''s atmosphere untouched', 0.0_dp, untouched)
+end subroutine check_gray_photosphere
+
+! The mutations (test_envelope_integration.mutations.toml), as they were
+! (the check "the star's atmosphere untouched" had none: gray_photosphere
+! took the star intent(in), so a mutant that wrote the star did not
+! compile; the check stood for a change of that intent):
+!
+! [[mutation]]
+! id = 'envelope-gray-01'
+! check = 'gray photosphere: log P = the kernel'
+! file = 'core/envelope/envelope_integration.f90'
+! old = 'no_distortion = 1.0_dp'
+! new = 'no_distortion = 0.5_dp'
+!
+! [[mutation]]
+! id = 'envelope-gray-02'
+! check = 'gray photosphere: ierr = 0'
+! file = 'core/envelope/envelope_integration.f90'
+! old = 'cfg%atm_choice = atm_eddington_gray'
+! new = 'cfg%atm_choice = 3'
+!
+! [[mutation]]
+! id = 'envelope-gray-03'
+! check = 'gray photosphere: T = Teff'
+! file = 'core/envelope/envelope_integration.f90'
+! old = 'log10_temperature = atm_point%log10_temperature'
+! new = 'log10_temperature = atm_point%log10_pressure'
+!

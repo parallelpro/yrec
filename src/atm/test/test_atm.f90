@@ -28,7 +28,7 @@
 !     reader's errors (M221, too few rows, tau = 100 asked of the old
 !     NextGen 1 file: O19);
 !   atm_lib's contracts: an unknown atm_choice, a table not read, a
-!     clean state at each atm_init (M283), which tables are loaded (O19),
+!     clean state at each atm_init (M283),
 !     a choice that is not a table, and the choice descriptor and its
 !     switch to gray.
 ! Each check fails under a mutation of the code it covers
@@ -61,8 +61,6 @@ program test_atm
       logical :: failed
       type(atm_settings_t) :: settings
       integer :: failures = 0
-! atm_table_is_loaded before any atm_init: false for every choice
-      logical :: none_loaded_at_start
 
       integer, parameter :: npts = 4
       real(dp), parameter :: grid_teffl(npts) = [3.60d0, 3.70d0, 3.762d0, 3.90d0]
@@ -85,17 +83,13 @@ program test_atm
 
 ! --- before any table is read: a lookup in a table atm_init did not
 ! read is an error, not a read of an empty table (O19: the Allard
-! tables' range check failed instead), and no table is loaded
+! tables' range check failed instead)
       write(*,'(a)') "# test_atm: before any table is read"
       call atm_get_surface_pt(atm_kurucz, 3.7d0, 4.4d0, log10_p, log10_t, failed, atm_ierr)
       call atm_get_surface_pt(atm_castelli_kurucz, 3.7d0, 4.4d0, log10_p, log10_t, failed, gerr)
       call atm_get_surface_pt(atm_allard, 3.7d0, 4.4d0, log10_p, log10_t, failed, ipt)
       call report_true("atm_get_surface_pt: a table atm_init did not read returns ierr 1", &
            atm_ierr == 1 .and. gerr == 1 .and. ipt == 1 .and. .not. failed)
-      none_loaded_at_start = .true.
-      do choice = 0, atm_last_choice
-         none_loaded_at_start = none_loaded_at_start .and. .not. atm_table_is_loaded(choice)
-      end do
 
 ! --- Kurucz (1993), atm_choice=3 ---
       settings%atm_choice = 3
@@ -634,14 +628,6 @@ subroutine facade_checks()
       call atm_get_surface_pt(atm_castelli_kurucz, 3.7d0, 4.4d0, log_p, log_t, failed, ierr)
       call report_true("atm_init: each starts clean, without the tables an earlier one read (M283)", &
            holds .and. ierr == 1)
-! O19: atm_table_is_loaded is true for the table atm_init read (here
-! the Allard tables), false for the others and before any atm_init
-      holds = none_loaded_at_start .and. atm_table_is_loaded(atm_allard)
-      do choice = -1, atm_last_choice + 1
-         if (choice == atm_allard) cycle
-         holds = holds .and. .not. atm_table_is_loaded(choice)
-      end do
-      call report_true("atm_table_is_loaded: the table atm_init read, no other, none before (O19)", holds)
       log_p = 7.0d0
       call atm_get_surface_pt(atm_hsra, 3.7d0, 4.4d0, log_p, log_t, failed, ierr)
       call report_true("atm_get_surface_pt: a choice that is not a table returns ierr 1", &

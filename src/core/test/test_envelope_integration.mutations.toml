@@ -3,10 +3,6 @@
 # `make tests` in src/: python3 src/tools/mutate.py core --program
 # test_envelope_integration (src/tools/mutate.py describes this format and
 # the verdicts). The program reads the TAMS deck of test_structure.
-# One check has no mutation: "gray photosphere: the star's atmosphere
-# untouched". gray_photosphere takes the star intent(in), so a mutant
-# that writes the star does not compile; the check stands for a change
-# of that intent.
 program = "test_envelope_integration"
 timeout = 120
 args = ["{repo}/src/core/test/test_structure_tams.inlist"]
@@ -258,13 +254,6 @@ old = 'counts=[bs_status, derivatives_status], &'
 new = 'counts=[bs_status], &'
 
 [[mutation]]
-id = 'envelope-gray-01'
-check = 'gray photosphere: log P = the kernel'
-file = 'core/envelope/envelope_integration.f90'
-old = 'no_distortion = 1.0_dp'
-new = 'no_distortion = 0.5_dp'
-
-[[mutation]]
 id = 'envelope-depth-01'
 check = 'depth: the first step is measured from tau = 0'
 file = 'core/envelope/envelope_integration_kernel.f90'
@@ -340,20 +329,6 @@ check = 'atm_get: above the table: the choice in use is gray'
 file = 'core/envelope/envelope_integration.f90'
 old = 'if (switched_to_gray) s%atm_choice_in_use = atm_eddington_gray'
 new = 'if (.false.) s%atm_choice_in_use = atm_eddington_gray'
-
-[[mutation]]
-id = 'envelope-gray-02'
-check = 'gray photosphere: ierr = 0'
-file = 'core/envelope/envelope_integration.f90'
-old = 'cfg%atm_choice = atm_eddington_gray'
-new = 'cfg%atm_choice = 3'
-
-[[mutation]]
-id = 'envelope-gray-03'
-check = 'gray photosphere: T = Teff'
-file = 'core/envelope/envelope_integration.f90'
-old = 'log10_temperature = atm_point%log10_temperature'
-new = 'log10_temperature = atm_point%log10_pressure'
 
 # bug_sweep M393: the envelope points keep 1/mu_e for the profile.
 [[mutation]]

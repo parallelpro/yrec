@@ -107,7 +107,6 @@ atm_init: an atm_choice that is none of the choices returns ierr 1 (M236)       
 atm_get_surface_pt: the table of atm_choice 3 (Kurucz atmosphere tables) was not read; atm_init reads only the table of the deck's choice
 atm_get_surface_pt: the table of atm_choice 5 (Kurucz/Castelli atmosphere tables) was not read; atm_init reads only the table of the deck's choice
 atm_init: each starts clean, without the tables an earlier one read (M283)           0.00E+00  ok
-atm_table_is_loaded: the table atm_init read, no other, none before (O19)            0.00E+00  ok
 atm_get_surface_pt: atm_choice 2 is not a table (3 Kurucz, 4 Allard, 5 Castelli/Kurucz)
 atm_get_surface_pt: a choice that is not a table returns ierr 1                      0.00E+00  ok
 atm_choices: the known choices, the tables (3-5), a name for each known one          0.00E+00  ok

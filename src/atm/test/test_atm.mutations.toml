@@ -22,20 +22,6 @@ old = 'if (.not. allard_tables%loaded) then'
 new = 'if (.false.) then'
 
 [[mutation]]
-id = 'atm_lib-10'
-check = 'atm_table_is_loaded: the table atm_init read, no other, none before (O19)'
-file = 'atm/atm_lib.f90'
-old = 'atm_table_is_loaded = allard_tables%loaded'
-new = 'atm_table_is_loaded = .true.'
-
-[[mutation]]
-id = 'atm_lib-11'
-check = 'atm_table_is_loaded: the table atm_init read, no other, none before (O19)'
-file = 'atm/atm_lib.f90'
-old = 'atm_table_is_loaded = kurucz_table%loaded'
-new = 'atm_table_is_loaded = allard_tables%loaded'
-
-[[mutation]]
 id = 'atm_lib-02'
 check = 'atm_init: an atm_choice that is none of the choices returns ierr 1 (M236)'
 file = 'atm/atm_lib.f90'

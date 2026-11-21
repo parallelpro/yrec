@@ -10,7 +10,6 @@
 !     atm_get_surface_pt   log P and log T at (log Teff, log g) from the
 !                          Kurucz, Allard or Castelli/Kurucz table
 !     atm_allard_teff_max  the Allard tables' highest log Teff
-!     atm_table_is_loaded  whether atm_init read the table of a choice
 !     atm_eddington_gray ... atm_castelli_kurucz, atm_last_choice, atm_choice_is_known,
 !     atm_choice_is_tabulated, atm_choice_name
 !                          what each atm_choice is (atm_choices)
@@ -44,7 +43,7 @@ module atm_lib
            report_table_not_read, report_not_a_table, note_choice_switch
       implicit none
       private
-      public :: atm_init, atm_get_surface_pt, atm_allard_teff_max, atm_table_is_loaded
+      public :: atm_init, atm_get_surface_pt, atm_allard_teff_max
       public :: atm_settings_t, atm_table_paths_t
       public :: atm_eddington_gray, atm_krishna_swamy, atm_hsra, atm_kurucz, atm_allard, &
            atm_castelli_kurucz, atm_last_choice, atm_choice_is_known, atm_choice_is_tabulated, &
@@ -205,28 +204,6 @@ pure function atm_allard_teff_max() result(log_teff_max)
       real(dp) :: log_teff_max
       log_teff_max = allard_tables%log_teff_last
 end function atm_allard_teff_max
-
-!----------------------------------------------------------------------
-! atm_table_is_loaded
-!----------------------------------------------------------------------
-! Whether atm_init read the table of atm_choice (3 Kurucz, 4 Allard, 5
-! Castelli/Kurucz) for this run; false for any other choice. The
-! accretion surface of the retired accretion-entropy path asked it
-! before it looked up the Allard tables (O19); no caller in the run
-! since (core/step/retired/accretion_entropy.f90.txt, bug_sweep M323).
-pure logical function atm_table_is_loaded(atm_choice)
-      integer, intent(in) :: atm_choice
-      select case (atm_choice)
-      case (atm_kurucz)
-         atm_table_is_loaded = kurucz_table%loaded
-      case (atm_allard)
-         atm_table_is_loaded = allard_tables%loaded
-      case (atm_castelli_kurucz)
-         atm_table_is_loaded = castelli_table%loaded
-      case default
-         atm_table_is_loaded = .false.
-      end select
-end function atm_table_is_loaded
 
 !----------------------------------------------------------------------
 ! atm_leaves_table, atm_reenters_table, atm_note_choice_switch

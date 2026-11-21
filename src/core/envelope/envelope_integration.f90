@@ -11,12 +11,7 @@
 ! (star%photosphere_logP, and the gray atmosphere after a failed Allard
 ! lookup), and reports the kernel's events (report_envint_events). The
 ! points it integrates go to the star's env_points, atm_points and
-! atm_point. gray_photosphere integrates the Eddington gray atmosphere
-! alone, at a given Teff and g, into its own points (the accretion
-! surface of the retired accretion-entropy path, after a failed Allard
-! lookup: core/step/retired/accretion_entropy.f90.txt; no caller in the
-! run since, bug_sweep M323). The tables and their
-! surface lookups are atm's. The helpers fixed_envint_step,
+! atm_point. The tables and their surface lookups are atm's. The helpers fixed_envint_step,
 ! surface_log10_radius_cm and ambient_log10_teff serve atm_get's callers
 ! (compute_surface_boundary, rebuild_envelope, read_starting_model,
 ! build_stitched_model).
@@ -26,7 +21,7 @@ module envelope_integration
       use envelope_integration_kernel, only: fitting_vertex
       implicit none
       private
-      public :: atm_get, gray_photosphere, fixed_envint_step, &
+      public :: atm_get, fixed_envint_step, &
            surface_log10_radius_cm, ambient_log10_teff
 ! the vertex record atm_get takes (the kernel's), for its caller
       public :: fitting_vertex
@@ -163,8 +158,8 @@ end subroutine atm_get
 ! ---------------------------------------------------------------
 ! The kernel's settings as the star's controls give them (envint_config):
 ! the atmosphere choice in use, the controls' step sizes and
-! tolerances, the fitting mass, and calc_envelope_flag. atm_get and
-! gray_photosphere change what their call needs.
+! tolerances, the fitting mass, and calc_envelope_flag. atm_get
+! changes what its call needs.
 !   star reads: atm_choice_in_use, log10_solar_luminosity,
 !     log_fit_point_mass_fraction, log_total_mass,
 !     physics%atm_error_tol, physics%atm_step_begin,
@@ -206,70 +201,6 @@ function envint_config_from_star(s, surface_composition) result(cfg)
       cfg%max_stage_index = s%physics%max_stage_index
       cfg%extrap_order = s%physics%extrap_order
 end function envint_config_from_star
-
-!----------------------------------------------------------------------
-! gray_photosphere
-!----------------------------------------------------------------------
-! log P and log T at the photosphere (tau = 2/3, where T = Teff) of the
-! Eddington gray atmosphere (atm_choice 0) at log Teff and log g, for
-! the surface X, Z and composition: one integration of the atmosphere
-! alone (calc_envelope off), with the controls' atmosphere steps and
-! tolerance and no rotation (f_P = f_T = 1). Its points go to locals:
-! the star's atmosphere and envelope points, atm_point,
-! photosphere_logP and atm_choice_in_use are not written. The
-! integration's events are reported as atm_get's are; ierr is the
-! kernel's.
-!   star reads: log_L_lsun
-!   star writes: none
-subroutine gray_photosphere(s, log10_teff, log10_gravity, &
-     hydrogen_fraction, metal_fraction, surface_composition, &
-     log10_pressure, log10_temperature, ierr)
-      use envelope_integration_kernel, only: envint_config, envint_events, &
-           integrate_envelope_atmosphere
-      use envelope_points, only: envelope_structure_state, &
-           atmosphere_structure_state, atmosphere_point_state
-      use atm_lib, only: atm_eddington_gray
-      use math_lib
-      type(star_info), intent(in) :: s
-      real(dp), intent(in) :: log10_teff, log10_gravity
-      real(dp), intent(in) :: hydrogen_fraction, metal_fraction
-      real(dp), intent(in) :: surface_composition(:)
-      real(dp), intent(out) :: log10_pressure, log10_temperature
-      integer, intent(out) :: ierr
-! No rotational distortion, and no guess at the fitting point's
-! pressure (no envelope is integrated).
-      real(dp), parameter :: no_distortion = 1.0_dp, unused_pressure_limit = 0.0_dp
-      type(envint_config) :: cfg
-      type(envint_events) :: events
-! the integration's points, on the heap for their size
-      type(envelope_structure_state), allocatable :: env_points
-      type(atmosphere_structure_state), allocatable :: atm_points
-      type(atmosphere_point_state) :: atm_point
-      logical :: switched_to_gray
-      real(dp) :: log10_photo_pressure, luminosity, radius
-      integer :: saha_iterations
-
-      cfg = envint_config_from_star(s, surface_composition)
-      cfg%atm_choice = atm_eddington_gray
-      cfg%calc_envelope = .false.
-      allocate(env_points, atm_points)
-      env_points%num_env_points = 0
-      atm_points%num_atm_points = 0
-      luminosity = exp10(s%log_L_lsun)
-      radius = surface_log10_radius_cm(s, s%log_L_lsun, log10_teff)
-      saha_iterations = 0
-      log10_pressure = 0.0d0
-      log10_temperature = 0.0d0
-      call integrate_envelope_atmosphere(cfg, luminosity, no_distortion, &
-           no_distortion, log10_gravity, radius, log10_teff, &
-           hydrogen_fraction, metal_fraction, unused_pressure_limit, &
-           saha_iterations, env_points, atm_points, atm_point, &
-           switched_to_gray, log10_photo_pressure, events, ierr)
-      call report_envint_events(events, switched_to_gray, 0)
-      if (ierr /= 0) return
-      log10_pressure = atm_point%log10_pressure
-      log10_temperature = atm_point%log10_temperature
-end subroutine gray_photosphere
 
 ! ---------------------------------------------------------------
 ! The messages of one envelope integration (integrate_envelope_atmosphere

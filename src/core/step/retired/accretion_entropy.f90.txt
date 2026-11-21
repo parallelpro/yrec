@@ -30,6 +30,10 @@
 !    eos_result) and physical_constants (c4pi, cc13, cc23, cgl, csig,
 !    ln10, radiation_constant_over_3). set_mass_change_rate must again
 !    return log10_radius and total_mass_grams (M in g).
+!    atm_table_is_loaded and gray_photosphere were retired too, in
+!    round 3D (M406): revive them first from
+!    atm/retired/atm_table_is_loaded.f90.txt and
+!    core/envelope/retired/gray_photosphere.f90.txt.
 ! 2. Pass accretion_specific_energy, mean_thermal_energy and
 !    envelope_specific_entropy (not zeroed) to apply_mass_change, and call
 !    adjust_cz_for_accreted_entropy (below) there, after the step's dM is

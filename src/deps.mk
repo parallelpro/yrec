@@ -441,7 +441,7 @@ core/diagnostics/stitched_model.o: core_messages.mod envelope_integration.mod ma
 core/diagnostics/turnover_timescale.o: core_messages.mod math_lib.mod numerics_lib.mod physical_constants.mod star_info_lib.mod stitched_model.mod turnover_walk.mod
 core/diagnostics/turnover_walk.o: convection_geometry.mod math_lib.mod numerics_lib.mod physical_constants.mod
 core/envelope/envelope_integrands.o: atm_lib.mod convection_lib.mod envelope_points.mod eos_lib.mod kap_lib.mod math_lib.mod physical_constants.mod
-core/envelope/envelope_integration.o: atm_lib.mod core_messages.mod envelope_integration_kernel.mod envelope_points.mod math_lib.mod numerics_lib.mod physical_constants.mod run_messages.mod star_info_lib.mod
+core/envelope/envelope_integration.o: atm_lib.mod core_messages.mod envelope_integration_kernel.mod math_lib.mod numerics_lib.mod physical_constants.mod run_messages.mod star_info_lib.mod
 core/envelope/envelope_integration_kernel.o: atm_lib.mod composition_layout.mod envelope_integrands.mod envelope_points.mod eos_lib.mod kap_lib.mod math_lib.mod numerics_lib.mod physical_constants.mod
 core/envelope/envelope_rebuild.o: control_slots.mod core_messages.mod envelope_integration.mod envelope_integration_kernel.mod envelope_refit.mod envelope_refit_kernel.mod math_lib.mod omega_profile.mod physical_constants.mod regridding.mod run_messages.mod star_info_lib.mod
 core/envelope/envelope_refit.o: envelope_refit_kernel.mod star_info_lib.mod
