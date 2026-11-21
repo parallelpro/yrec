@@ -49,7 +49,7 @@
 !   20-point model: one added point (a factor of 1.1), whose log T
 !   follows the gradient of the two innermost old points (bug_sweep M326:
 !   it was 0/0); thirteen (a factor of 10), the old points moved up by
-!   thirteen slots; and a factor of 1, the default, refused with ierr 1.
+!   thirteen slots, their density with them (M326); and a factor of 1, the default, refused with ierr 1.
 !   rezoning's check_envelope_temperature_range on a star set up here: a
 !   surface hotter than the envelope window gains a point outside it, and
 !   a model that already has json points is refused with ierr 1 (bug_sweep
@@ -498,7 +498,8 @@ subroutine core_extension_driver_checks()
       integer, parameter :: num_old = 20
       real(dp), parameter :: tol = 1.0e-12_dp
       type(star_info), allocatable :: star
-      real(dp) :: old_log_p(num_old), old_log_t(num_old), old_log_mass(num_old), gradient
+      real(dp) :: old_log_p(num_old), old_log_t(num_old), old_log_mass(num_old), gradient, &
+           old_log_rho(num_old)
       integer :: ierr
 
 ! One point: a factor of 1.1 with a spacing of 0.08.
@@ -512,6 +513,7 @@ subroutine core_extension_driver_checks()
            .and. star%logP(1) > old_log_p(1))
 ! Thirteen points: a factor of 10.
       call core_extension_star(star, 10.0_dp, old_log_mass, old_log_p, old_log_t)
+      old_log_rho = star%logRho(1:num_old)
       ierr = 0
       call extend_core_toward_center(star, ierr)
       call model_kernel_check('extend_core_toward_center: thirteen points, the old ones moved up', &
@@ -520,6 +522,8 @@ subroutine core_extension_driver_checks()
            all(star%logP(14:num_old+13) == old_log_p) .and. &
            abs(star%log_mass(1) - (old_log_mass(1) - 13.0_dp*0.08_dp)) < tol .and. &
            abs(star%logT(13) - old_log_t(1) - gradient*(star%logP(13) - old_log_p(1))) < tol)
+      call model_kernel_check('extend_core_toward_center: the old points keep their density (M326)', &
+           ierr == 0 .and. all(star%logRho(14:num_old+13) == old_log_rho))
 ! A factor of 1, the control's default: no extension is asked for.
       call core_extension_star(star, 1.0_dp, old_log_mass, old_log_p, old_log_t)
       ierr = 0
