@@ -80,7 +80,7 @@ Every file outside net/ that uses it, or that holds a piece of net/'s layout:
 
    `compute_network_rates` then drops rates at or below `min_composition_rate` (10⁻⁵) and returns the rate vector per s per amu: the reactions at `r_*`, the two fractions at `rv_*`.
 2. `burn_network` → per region `burn_network_region` → `burn_implicitly`: Newton iteration on X − X₀ − dt A Σ ν R(X) = 0, its equations and Jacobian from the table rows (`compute_abundance_rates`, `reaction_rate_derivative`); the explicit products (O18) from the converged abundances. `ierr` is `burn_not_converged` when it runs out of iterations and `burn_singular_jacobian` when the Newton system is singular; `burn_network_region` writes a message for each (`report_error`: terminal and run log) and the run stops.
-3. `burn_deuterium` → per region `burn_deuterium_region`: exponential decay with the rate linear in time between its start- and end-of-step values (`surviving_fraction`), D → He3, and the accreted gas (`accreted_survival`).
+3. `burn_deuterium` → per region `burn_deuterium_region`: exponential decay of the start-of-step deuterium with the rate linear in time between its start- and end-of-step values (`surviving_fraction`), D → He3, and the accreted gas (`accreted_survival`); the changes of X and He3 go on top of the region's current composition, as the step's earlier stages left it (bug_sweep M89).
 
 ### 2.2 `compute_nuclear_energy`
 

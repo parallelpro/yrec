@@ -116,6 +116,7 @@ accreting surface region 1-3
   6.999855982396E-01  7.320528112489E-05  4.524266271704E-06
 below threshold
   7.000000000000E-01  3.000000000000E-05  0.000000000000E+00
+burn_deuterium_region: X and He3 change from the current composition (M89): ok
 # test_net: compute_li_be_rates (T9 0.003, 0.005, 0.01): Li6, Li7, Be9
   8.369492270181E-14  9.408060587091E-16  1.340036137073E-18
   5.514843883637E-10  6.695769329674E-12  7.383361749841E-14

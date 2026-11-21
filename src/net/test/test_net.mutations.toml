@@ -1,0 +1,17 @@
+# Mutations of test_net: each check must print FAIL (or the program fail
+# before printing it) under a mutation of the code it covers. Run:
+# python3 src/tools/mutate.py net (src/tools/mutate.py describes this
+# format and the verdicts). Started in round 3D with the one check it
+# added (bug_sweep M89); net's own round is to give its other checks
+# theirs.
+program = "test_net"
+timeout = 120
+
+# bug_sweep M89: the deuterium burn's X and He3 changes go on the current
+# composition.
+[[mutation]]
+id = 'light-m89-01'
+check = 'burn_deuterium_region: X and He3 change from the current composition (M89)'
+file = 'net/light_elements.f90'
+old = 'hydrogen = hydrogen + composition(i_h1, k)*shell_mass(k)'
+new = 'hydrogen = hydrogen + xa_start(i_h1, k)*shell_mass(k)'

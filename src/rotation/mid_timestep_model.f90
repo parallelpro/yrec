@@ -264,8 +264,8 @@ subroutine burn_deuterium_over_substep()
 ! Each burn region of the interpolated model (burn_regions: a radiative
 ! shell hotter than the nuclear cutoff, or a mixed region as a unit),
 ! with the sub-step's share of the accreted mass. burn_deuterium_region
-! starts from star%xa_start, so in a region that still has deuterium
-! its X and He3 replace those burn_and_settle left.
+! burns the start-of-step deuterium (star%xa_start) and applies its
+! changes of X and He3 to those burn_and_settle left (bug_sweep M89).
       regions = burn_regions(s, sub_model%log_temperature, &
            radiative_zone_bounds, num_radiative_zones, &
            convective_zone_bounds, num_convective_zones)

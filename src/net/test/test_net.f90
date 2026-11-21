@@ -584,6 +584,7 @@ contains
          call deuterium_case("region 1-3", 1, 3, none, 1.0d-11, xa_start, mass, rate0, rate1)
          call deuterium_case("accreting surface region 1-3", 1, 3, accreting, 1.0d-11, xa_start, mass, rate0, rate1)
          call deuterium_case("below threshold", 1, 3, none, 1.0d-4, xa_start, mass, rate0, rate1)
+         call check_deuterium_on_current(xa_start, mass, rate0, rate1, none)
 
 
          write(*,'(a)') "# test_net: compute_li_be_rates (T9 0.003, 0.005, 0.01): Li6, Li7, Be9"
@@ -616,6 +617,30 @@ contains
          write(*,'(a)') label
          write(*,'(3(1pe20.12))') comp(i_h1, first), comp(i_he3, first), comp(i_h2, first)
       end subroutine deuterium_case
+
+! bug_sweep M89: the region's X and He3 change from the composition it is
+! given (what the step's earlier stages left), not from the start of
+! the step: with X raised by 0.01 and He3 by 1e-6 in every shell of the
+! three-shell region, the new X and He3 are those of the start-of-step
+! case plus 0.01 and 1e-6, and D is the same.
+      subroutine check_deuterium_on_current(xa_start, mass, rate0, rate1, none)
+         double precision, intent(in) :: xa_start(:,:), mass(:), rate0(:), rate1(:)
+         type(surface_accretion), intent(in) :: none
+         double precision :: base(size(xa_start,1), size(xa_start,2)), &
+              moved(size(xa_start,1), size(xa_start,2))
+         base = xa_start
+         call burn_deuterium_region(1, 3, size(mass), mass, base, 3.0d11, &
+              xa_start, rate0, rate1, none, 1.0d-11)
+         moved = xa_start
+         moved(i_h1, :) = moved(i_h1, :) + 0.01d0
+         moved(i_he3, :) = moved(i_he3, :) + 1.0d-6
+         call burn_deuterium_region(1, 3, size(mass), mass, moved, 3.0d11, &
+              xa_start, rate0, rate1, none, 1.0d-11)
+         call report("burn_deuterium_region: X and He3 change from the current composition (M89)", &
+              abs(moved(i_h1, 1) - base(i_h1, 1) - 0.01d0) < 1.0d-14 .and. &
+              abs(moved(i_he3, 1) - base(i_he3, 1) - 1.0d-6) < 1.0d-18 .and. &
+              moved(i_h2, 1) == base(i_h2, 1))
+      end subroutine check_deuterium_on_current
 
 ! The solar neutrino fluxes and the Be7 abundance at the solar centre
 ! (compute_nuclear_energy, neutrino fluxes on).
