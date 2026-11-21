@@ -5371,3 +5371,36 @@ checked (2 passed, identical to the agent's); the validation tier with GYRE, 68 
 **Back with the owner** (2026-11-18): M326's density shift (3.8e-5 dex on a standard solar deck; proposed: with
 M358's recalibration), M321's model-point callers, M393's atmosphere half (M405 first), M362's tier tolerance,
 M406's retirement, and group (c) of the B list (rows 8, 20, 22, 23, 29-34).
+
+### Round 3C (2026-11-19): the remaining B items, the deck stops and the calibrations
+One agent's work in two sessions (the first ran out of room after items 1-4 and most of 5-6's calibrations), one
+item per commit, each measured on the 56-deck set against the previous item's snapshot and the 35 pins.
+- **M332:** core's messages in the stated form; the abundance stops, the solar calibration's steps and the
+  Monte-Carlo samples reach the run log; 9 decks' logs move (message lines only), 4 pins re-pinned.
+- **M344:** the opacity families' precedence lives in kap alone; kap_init warns once per role with two families
+  (no shipped deck selects two).
+- **M372:** the 0.03 Msun Allard deck stops at 1 Gyr, where it can (350 models); in test_low_mass_decks.
+- **M316 (stopped):** the repository's chain cannot make the 25 Msun Dbl deck's starting model: its prems deck's
+  model is already past the deuterium stop, and the Dbl deck then meets a super-Eddington gray atmosphere. The
+  owner's decision.
+- **M358:** the four standard solar decks' residual test (`solver_tolerances` row 5) is 1000 times tighter, so
+  their models close the luminosity equation (5.8e-9 of L on the main sequence, from 4.6e-4: V1 passes), and the
+  decks are calibrated again on the current code (X, Z, mixing length to |log L|, |log R| < 3e-5 and the GS98
+  Z/X); the code's default is kept and its description says what the test does.
+- **M364:** the testsuite's rotating solar deck and the rotating solar example are calibrated again by the
+  paper's method: the testsuite deck gives the paper's 2.3 dex of Li7 depletion (2.289; V9 passes) with its
+  25.4 d period; the two variant decks (rapid, solid-body) are measured and left for the owner.
+- Remaining xfails of the validation tier: M317 (two), V3 (M360), V13 (M399).
+
+**The integration** (merge aa11587d; the work directory's `notes/r3c_verify.log`): the agent's base and pins
+reproduced in the main tree (ALL IDENTICAL, 35 pins OK), the old ones backed up (`backups/pre_r3c`), the new ones
+installed (8 pin files changed); builds rc 0; `make check` rc 0 (245 star contracts); `compare_decks --set all` ALL
+IDENTICAL, 35 pins OK; CI's pytest list (41 files), exact and tolerant, 159 passed, 2 skipped, 3 xfailed; mutate
+kap, atm and core, 0 survived; the devel build and `devel_tests.py`, 0 failed; the release rebuild; the MESA
+baselines reseeded and checked (2 passed, identical to the agent's); the validation tier with GYRE, 70 passed, 1
+skipped, 4 xfailed. The round's defects are M407-M411 (bug_sweep: 480 items, 340 fixed, 140 open).
+
+**The owner's decisions** (2026-11-20, `notes/OWNER_DECISIONS_2026-11-20.md` in the work directory): M326 applied
+with a second calibration of the standard solar decks; M316 left open; the two variant rotating decks not
+calibrated; and the recommendations for M321, M405/M393, M406, M362's tolerance and the B list's group (c), for
+round 3D.
