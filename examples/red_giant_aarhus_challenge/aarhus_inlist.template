@@ -1,0 +1,229 @@
+! The Aarhus Red Giants Challenge deck: the input physics of the
+! challenge's technical note, section 2.1, as closely as this YREC allows.
+! run_challenge.py fills the tokens between at-signs (the run cards, the
+! composition's tables, the files); README.md lists what matches the note
+! and what does not.
+&control
+ run_description(1) = "Aarhus Red Giants Challenge"
+ run_description(2) = "@LABEL@"
+
+ ! The Grevesse & Noels (1993) mixture: the C, N and O fractions of Z of
+ ! the OPAL GN93hz table's header, set on the starting model (which
+ ! carries the GS98 mixture). 1 on the run from the starting model only:
+ ! YREC leaves an evolved model's mixture alone, with a warning.
+ mixture_change_mode = @MIXTURE_MODE@
+ cno_mixture_name = 'CUS'
+ target_carbon_cno_fraction = 0.173285
+ target_nitrogen_cno_fraction = 0.053152
+ target_oxygen_cno_fraction = 0.482273
+ isotope_change_mode = 0
+
+ calibrate_solar_model = .FALSE.
+ calibrate_solar_zx = .FALSE.
+
+@CARDS@
+
+ rewind_short_file = .TRUE.
+
+ ! Opacities: OPAL (Iglesias & Rogers 1996) for the GN93 mixture; below
+ ! log T = 4.0-4.1 Ferguson et al. (2005), of which YREC ships the GS98
+ ! mixture only; the Cassisi et al. (2007) conductive opacities.
+ use_opal95_tables = .TRUE.
+ opal95_single_table_z = @Z@
+ opal95_opacity_table_file = "{YREC_INPUT}/opacity/atomic/opal/GN93hz"
+ use_alex06_tables = .TRUE.
+ alex06_opacity_table_file = "{YREC_INPUT}/opacity/molecular/alex06/alexmol06gs98.tab"
+ use_pure_z_table = .TRUE.
+ pure_z_opacity_table_file = "{YREC_INPUT}/opacity/atomic/lanl/PURECO.DBGLAOL"
+ conductive_opacity_table_file = "{YREC_INPUT}/opacity/conductive/potekhin/condall06.d"
+
+ ! Equation of state: OPAL 2005 (the EOS5 tables, "2006" in YREC), at the
+ ! run's Z.
+ opal06_eos_table_file = "@EOS_TABLE@"
+ scv_h_table_file = "{YREC_INPUT}/eos/scv/h_tab_i.dat"
+ scv_he_table_file = "{YREC_INPUT}/eos/scv/he_tab_i.dat"
+ scv_z_table_file = "{YREC_INPUT}/eos/scv/z_tab_i.dat"
+ fermi_table_file = "{YREC_INPUT}/eos/yale/FERMI.TAB"
+ atm_table_file = "{YREC_INPUT}/atmos/kurucz/atmk1990p00.tab"
+ allard_atm_table_file = "{YREC_INPUT}/atmos/allard/Nextgen2.all"
+
+ first_model_file = "@FIRST_MODEL@"
+ last_model_file = "{YREC_OUTPUT}/@NAME@.mod"
+ surface_composition_file = "{YREC_OUTPUT}/@NAME@.excomp"
+ history_columns_file = "@HISTORY_COLUMNS@"
+ profile_columns_file = "@PROFILE_COLUMNS@"
+/
+&physics
+ ! The challenge's constants (technical note, section 1).
+ solar_mass_cgs = 1.9890D33
+ solar_radius_cgs = 6.95508D10
+ solar_luminosity_cgs = 3.846D33
+ G_cgs = 6.67232D-8
+
+ ! Nuclear reactions. YREC has no NACRE option: its hydrogen-burning
+ ! rates are S-factor laws with adjustable S(0), S'(0) and S''(0). The
+ ! values below are fitted so that each law reproduces the NACRE
+ ! (Angulo et al. 1999) analytic rate to 0.5% or better over
+ ! T = 6-30 MK (pp chains) and 10-45 MK (CNO); fit_nacre_rates.py makes
+ ! them. Helium burning stays Caughlan & Fowler (1988).
+ use_new_nuclear_rates = .TRUE.
+ s0_pp = 3.97377D-22
+ s0p_pp = 3.93266D-24
+ s0_he3he3 = 5.09330D+03
+ s0p_he3he3 = -9.54442D-01
+ s0_he3he4 = 5.21473D-01
+ s0p_he3he4 = -1.89059D-04
+ s0_p_c12 = 1.28490D+00
+ s0p_p_c12 = 9.90770D-03
+ s0pp_p_c12 = -5.60046D-06
+ s0_p_c13 = 6.35707D+00
+ s0p_p_c13 = 1.43026D-02
+ s0pp_p_c13 = 2.41778D-04
+ s0_p_n14 = 3.15335D+00
+ s0p_p_n14 = -5.34632D-03
+ s0_p_o16 = 1.10715D+01
+ s0p_p_o16 = -1.00143D-01
+ s0pp_p_o16 = 1.25442D-03
+ weak_screening_threshold = 30.0D0
+ calc_neutrinos = .FALSE.
+ use_itoh_neutrino_loss = .TRUE.
+ nuclear_logT_cutoffs(1) = 5.5
+ nuclear_logT_cutoffs(2) = 6.5
+ nuclear_logT_cutoffs(3) = 6.82
+ nuclear_logT_cutoffs(4) = 7.73
+ nuclear_logT_cutoffs(5) = 7.5
+ min_abundance = 1.0D-20
+ absolute_tolerance = 1.0D-7
+ relative_tolerance = 1.0D-6
+ max_burn_iterations = 50
+
+ ! Macrophysics: mixing-length convection with the Schwarzschild
+ ! criterion; no overshooting, no semiconvection, no diffusion, no mass
+ ! loss, no rotation.
+ core_overshoot_active = .FALSE.
+ envelope_overshoot_active = .FALSE.
+ intermediate_overshoot_active = .FALSE.
+ adiabatic_overshoot_active = .FALSE.
+ use_semiconvection = .FALSE.
+ diffuse_helium_active = .FALSE.
+ use_diffusion_z = .FALSE.
+ diffuse_lithium = .FALSE.
+ use_mass_change = .FALSE.
+ rotation_flag = .FALSE.
+ new_triangle_init_flag = .FALSE.
+ envelope_logP_step = 1.0
+ gradient_logT_cutoff = 6.9
+
+ ! Boundary condition: the Eddington T(tau) relation.
+ atm_choice = 0
+
+ ! Equation of state and opacity switches.
+ use_opal2006_eos = .TRUE.
+ use_scv_eos = .FALSE.
+ use_numerical_derivatives = .FALSE.
+ use_debye_huckel_correction = .TRUE.
+ debye_huckel_eta_min = -2.0D0
+ debye_huckel_eta_max = 1.0D0
+ saha_log10t_cutoff = 6.0
+ use_conductive_opacity = .TRUE.
+ metal_fraction_match_tolerance = 1.0D-5
+ molecular_opacity_logt_min = 4.0
+ molecular_opacity_logt_max = 4.1
+
+ ! The model's species (D, Li, Be carried along; they play no part here).
+ use_extended_composition = .TRUE.
+ extend_core_inward = .FALSE.
+ core_mass_reduction_factor = 10.0D0
+ scale_li6_rate = .TRUE.
+ scale_li7_rate = .TRUE.
+ li6_rate_value = 3100.0
+ li7_rate_value = 52.0
+ scale_be9_rate1 = .TRUE.
+ scale_be9_rate2 = .TRUE.
+ scale_be9_rate3 = .TRUE.
+ be9_rate_value1 = 1.2
+ be9_rate_value2 = 15000.0
+ be9_rate_value3 = 21000.0
+
+ ! The solver: the standard solar decks' settings.
+ improved_first_guess_flag = .TRUE.
+ max_iter_level1 = 2
+ max_iter_level2 = 40
+ max_iter_level3 = 40
+ max_iter_level4 = 40
+ solver_underrelax_start = 0.6
+ solver_underrelax_increment = 0.05
+ solver_tolerances(1,1) = @TOL_P@
+ solver_tolerances(2,1) = @TOL_T@
+ solver_tolerances(3,1) = @TOL_R@
+ solver_tolerances(4,1) = @TOL_L@
+ solver_tolerances(5,1) = @TOL_5A@
+ solver_tolerances(1,2) = 9.0D5
+ solver_tolerances(2,2) = 5.0D5
+ solver_tolerances(3,2) = 5.0D5
+ solver_tolerances(4,2) = 5.0D6
+ solver_tolerances(5,2) = @TOL_5B@
+
+ ! The atmosphere and envelope integrations.
+ atm_step_size = 0.05
+ envelope_step_size = 0.05
+ tri_delta_teffl = .005
+ tri_delta_logl = .040
+ atm_error_tol = 1.0D-9
+ atm_step_max = 0.25
+ atm_step_min = 0.05
+ atm_step_begin = 0.05
+ atm_step_initial = 1.0D-10
+ env_error_tol = 1.0D-9
+ env_step_max = 0.1
+ env_step_min = 0.05
+ env_step_begin = 0.05
+ tolerance_fraction = 1.0D-6
+ max_stage_index = 11
+ extrap_order = 7
+ rezone_env_logT0 = 2.0
+ rezone_env_logT1 = 9.0
+
+ ! Zoning and timesteps.
+ use_new_rate_variables = .TRUE.
+ tol_dm_min = 0.5D-10
+ tol_dm_max = @TOL_DM_MAX@
+ tol_dl_max = @TOL_DL_MAX@
+ tol_dp_env_max = @TOL_DP_ENV@
+ tol_dp_czbase_max = @TOL_DP_CZBASE@
+ tol_dp_core_max = @TOL_DP_CORE@
+ flag_dx = @FLAG_DX@
+ flag_dz = 1.0
+ tol_dx_max = 1.0
+ tol_dz_max = 1.0
+ tol_czbase_fine_width = 0.2
+ flag_dw = 0.1
+ time_core_min = 0.002
+ time_dx_core_tot = @TIME_DX_CORE_TOT@
+ time_dx_core_frac = 0.05
+ time_dy_core_tot = 0.004
+ time_dy_core_frac = 0.06
+ time_dx_total = @TIME_DX_TOTAL@
+ time_dx_shell = 0.10
+ time_dy_total = 0.00015
+ time_dy_shell = 0.02
+ ! The structure-based limits (time_dt..time_dl) hold on the pre-main
+ ! sequence; YREC drops them for the rest of a run once the centre is
+ ! hotter than log T = 7.1 with L_grav < 0. A run that restarts from a
+ ! main-sequence or later model starts with them off, as the run it
+ ! continues had them.
+ lstruct_time = @STRUCT_TIME@
+ time_dt = 0.02
+ time_dp = 0.04
+ time_dr = 0.02
+ time_dl = 0.02
+ time_max_dt_frac = 1.3
+
+ ! Output.
+ profile_interval = @PROFILE_INTERVAL@
+ write_profile_flag = @WRITE_PROFILE@
+ write_pulse_flag = @WRITE_PULSE@
+ pulse_format = 'FGONG'
+ terminal_interval = 100
+ log_output_file = "{YREC_OUTPUT}/@NAME@.short"
+/

@@ -1,0 +1,33 @@
+- `p1_fig1.png`: Paper I, Fig. 1: Hertzsprung-Russell diagram of the solar-radius calibrated tracks; circles mark the models compared.
+- `p1_fig2.png`: Paper I, Fig. 2: differences from ASTEC along the 1.0 Msun solar-radius calibrated tracks. Left: effective temperature, after subtracting each code's offset at the solar calibration. Right: fractional age (ages from X_c = 0.69).
+- `p1_fig3.png`: Paper I, Fig. 3. Left: rate of change of the central hydrogen abundance along the 1 Msun tracks; symbols at 1 Rsun and at the end of the main sequence. Right: largest nuclear energy generation rate over ASTEC's against the central temperature, for the 1 Msun, 1 Rsun models.
+- `p1_fig4.png`: Paper I, Fig. 4: the 1 Msun models at 7 Rsun. Left: hydrogen profile around the deepest reach of the convective envelope in the first dredge-up. Right: surface [C/N] against [O/Fe].
+- `p1_fig5.png`: Paper I, Fig. 5: the 1 Msun tracks around the red-giant-branch bump, with the 7 Rsun models. Left: Hertzsprung-Russell diagram. Right: M_V against B-V; the dotted lines mark the brightest and faintest bump of the nine codes. This run's magnitudes use a bolometric-correction surface fitted to the other codes' colour files (rms 0.0009 mag in M_V, 0.0001 in B-V).
+- `p1_fig6.png`: Paper I, Fig. 6: mass of the convective core on the main sequence for 1.5, 2.0 and 2.5 Msun.
+- `p1_fig7.png`: Paper I, Fig. 7: as Fig. 2 for the 1.5, 2.0 and 2.5 Msun models.
+- `p1_fig8.png`: Paper I, Fig. 8: hydrogen profiles of the models below the bump: 1.5 Msun at 7 Rsun, 2.0 and 2.5 Msun at 10 Rsun.
+- `p1_fig9.png`: Paper I, Fig. 9: as Fig. 5 for the 1.5 Msun tracks, with the 12 Rsun models. This run's magnitudes use a bolometric-correction surface fitted to the other codes' colour files (rms 0.0009 mag in M_V, 0.0001 in B-V).
+- `p1_fig10.png`: Paper I, Fig. 10: surface [C/N] against [O/Fe] of the red giants: 1.5 Msun at 7 Rsun, 2.0 and 2.5 Msun at 10 Rsun.
+- `p1_figB1.png`: Paper I, Fig. B.1: Hertzsprung-Russell diagram of the effective-temperature calibrated tracks.
+- `p2_fig1.png`: Paper II, Fig. 1: buoyancy frequency and the l = 1 and 2 acoustic (Lamb) frequencies in the 1 Msun, 7 Rsun model; the band is the region around nu_max.
+- `p2_fig2.png`: Paper II, Fig. 2. Top: mode inertia of the l = 0, 1 and 2 modes of the 1 Msun, 7 Rsun model. Bottom: period difference between adjacent l = 1 modes; the dashed lines are the asymptotic spacings. ASTEC's modes are GYRE's, like this run's; the 2017 YREC's are ADIPLS's.
+- `p2_fig3.png`: Paper II, Fig. 3: root-mean-square relative differences from ASTEC in the radial-mode frequencies, solar-calibrated models.
+- `p2_fig4.png`: Paper II, Fig. 4: relative differences from ASTEC in the large frequency separation fitted to the radial modes, solar-calibrated models.
+- `p2_fig5.png`: Paper II, Fig. 5: the correction factor of the large-separation scaling relation, solar-calibrated models.
+- `p2_fig6.png`: Paper II, Fig. 6: differences from ASTEC in the correction factor, solar-calibrated models.
+- `p2_fig7.png`: Paper II, Fig. 7: relative differences from ASTEC in the frequency of maximum power from the scaling relation. Left: solar-calibrated; right: RGB-calibrated (note the scales).
+- `p2_fig8.png`: Paper II, Fig. 8: relative differences from ASTEC in the asymptotic dipolar period spacing, solar-calibrated models.
+- `p2_fig9.png`: Paper II, Fig. 9: relative frequency differences at fixed radial order for the solar-calibrated 1.5 Msun, 7 Rsun model. Top: the paper's example, MESA minus ASTEC, then the 2017 YREC minus ASTEC (ADIPLS frequencies). Bottom: this run minus ASTEC (GYRE frequencies of both).
+- `p2_fig10.png`: Paper II, Fig. 10: inertia of the l = 1 modes over the radial-mode inertia at the same frequency, against mode order, in the solar-calibrated 1.5 Msun, 7 Rsun models; circles: the same modes with the order shifted. Top: the paper's pair, MESA and ASTEC, then the 2017 YREC and ASTEC (ADIPLS). Bottom: this run and ASTEC (both GYRE).
+- `p2_fig11.png`: Paper II, Fig. 11: as Fig. 9 with the orders shifted so that the acoustic resonances of the two models fall at the same order; pluses mark the p-dominated modes. Panels as in Fig. 9.
+- `p2_fig12.png`: Paper II, Fig. 12: relative difference in effective temperature, RGB-calibrated minus solar-calibrated.
+- `p2_figA4.png`: Paper II, Fig. A.4: the fit that gives the large frequency separation, for the solar-calibrated 1 Msun, 7 Rsun models. Top: radial-mode frequencies minus the fitted function. Bottom: the weights.
+- `p2_figA5.png`: Paper II, Fig. A.5: U = 4 pi r^3 rho/m near the centre of the 1 Msun, 7 Rsun models (pluses: mesh points). U must tend to 3 from below; the 2017 YREC model exceeded 3, and this run's file has U = 3 exactly on the points it adds inside its innermost shell (which lies outside this range).
+- `p2_figB1.png`: Paper II, Fig. B.1: as Fig. 3 for the RGB-calibrated models.
+- `p2_figB2.png`: Paper II, Fig. B.2: as Fig. 4 for the RGB-calibrated models.
+- `p2_figB3.png`: Paper II, Fig. B.3: as Fig. 5 for the RGB-calibrated models.
+- `p2_figB4.png`: Paper II, Fig. B.4: as Fig. 6 for the RGB-calibrated models.
+- `p2_figB5.png`: Paper II, Fig. B.5: as Fig. 8 for the RGB-calibrated models.
+- `p2_figC1.png`: Paper II, Fig. C.1: relative differences from ASTEC in the asymptotic large frequency separation. Top: solar-calibrated; bottom: RGB-calibrated.
+- `p2_figC2.png`: Paper II, Fig. C.2: ratio of the fitted to the asymptotic large frequency separation. Top: solar-calibrated; bottom: RGB-calibrated.
+- `p2_figD1.png`: Paper II, Fig. D.1: pressure, and the pressure gradient over the density (which hydrostatic equilibrium sets equal to gravity), in the outermost layers of the 1 Msun, 1 Rsun solar-calibrated models.

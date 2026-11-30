@@ -83,6 +83,16 @@ Sample Namelists
 
 The testsuite's solar model and the model without diffusion are run for comparison. `--figure12` redraws Figure 12 of the YREC release paper (the eleven testsuite solar models) with the current code. The example's README has the results and figures.
 
+## Aarhus Red Giants Challenge (subdirectory `red_giant_aarhus_challenge`)
+
+`run_challenge.py` runs the science cases of the Aarhus Red Giants Challenge (Silva Aguirre et al. 2020; Christensen-Dalsgaard et al. 2020) with the challenge's input physics and constants:
+- the calibration of the mixing length to the solar radius;
+- tracks of 1.0, 1.5, 2.0 and 2.5 solar masses to the red-giant branch, with converged models at fixed radii (1, 7, 10, 12 solar radii) and at the end of the main sequence;
+- the same with the mixing length tuned to an effective temperature on the giant branch;
+- the oscillation frequencies of the models, with GYRE.
+
+`make_figures.py` redraws the two papers' comparison figures with the nine participating codes in grey and the YREC run in colour. Its README has the method, the tests and the results.
+
 ## Starting Models (subdirectories)
 
 1. `run_from_seed_to_start` has the namelists and scripts used to generate the library of luminous, Hayashi track initial models. These examples include models with different metallicities and a wide range of masses. Note that these were all generated with a common set of physics and numerical inputs (start.nml2).  Feel free to use these as templates for other mass / metallicity combinations.
