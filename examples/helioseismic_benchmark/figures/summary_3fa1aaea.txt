@@ -1,0 +1,44 @@
+YREC 3fa1aaea-dirty
+Helioseismic benchmark of YREC's standard solar models
+
+  gs: calibrated SSM (examples/run_standard_solar_model/Test_solar_GS_norot_gray_OPALSCV_SF2_GS98_OP_CF10.nml1, examples/run_standard_solar_model/Test_solar_GS_norot_gray_OPALSCV_SF2_GS98_OP_CF10.nml2)
+  dif: testsuite SSM (core overshoot) (testsuite/Test_solarGS98_dif.inlist)
+  nogs: no diffusion (examples/run_standard_solar_model/Test_solar_noGS_norot.nml1, examples/run_standard_solar_model/Test_solar_noGS_norot.nml2)
+
+                                                      gs                 dif                nogs   Sun
+------------------------------------------------------------------------------------------------------
+age (Gyr)                                         4.5680              4.5680              4.5680   4.568
+L/Lsun - 1                                     +4.16e-05           +1.45e-04           -4.18e-05   
+R/Rsun - 1                                     -1.31e-05           -1.71e-04           -9.43e-06   
+Teff (K)                                          5772.1              5772.7              5771.9   5772
+surface Z/X                                      0.02292             0.02289             0.02292   0.02292 (GS98)
+surface Y                                 0.2436 (-1.4s)      0.2434 (-1.5s)      0.2638 (+4.4s)   0.2485 +- 0.0035
+R_cz/R                                    0.7127 (-0.3s)      0.7127 (-0.3s)     0.7267 (+13.7s)   0.713 +- 0.001
+dc/c rms 0.1-0.95 R, BiSON-13                   8.76e-04            8.73e-04            4.23e-03   
+  max |dc/c|                                    2.01e-03            1.99e-03            8.74e-03   
+drho/rho rms 0.1-0.95 R, BiSON-13               3.80e-03            3.24e-03            4.41e-02   
+  max |drho/rho|                                7.41e-03            7.22e-03            7.56e-02   
+dc/c rms 0.1-0.95 R, MDI 1997                   9.09e-04            8.85e-04            4.23e-03   
+c vs Model S, rms                               1.10e-03            1.19e-03            3.09e-03   
+rho vs Model S, rms                             5.98e-03            6.81e-03            4.28e-02   
+modes compared (l = 0..3)                             81                  81                  81   
+nu obs-model rms, raw (uHz)                         8.39                9.21                6.07   
+  after surface term (uHz)                         0.917               1.436               1.784   
+  chi2/dof after surface term                     3054.0              8651.3             29825.9   
+nu(l=0, n=6..10) model/obs - 1        +9.8e-05..+6.2e-04  +4.1e-04..+9.6e-04  -1.6e-03..-1.0e-03   
+r01: mean model-obs                            +4.43e-04           +3.44e-04           +1.05e-03   
+r01: chi2 per point                                 65.2                82.4               246.5   
+r10: mean model-obs                            +3.24e-04           +2.20e-04           +9.36e-04   
+r10: chi2 per point                                 32.0                40.8               134.0   
+r02: mean model-obs                            +4.36e-04           +2.14e-04           +2.28e-03   
+r02: chi2 per point                                 12.9                 8.2               324.4   
+
+Published GS98 standard solar models (against their own inversions):
+  Serenelli et al. 2009 (GS98): R_cz/R = 0.713, Y_s = 0.2423, dc/c rms = 0.001
+  Bahcall, Serenelli & Basu 2005, BS05(OP): R_cz/R = 0.7138, Y_s = 0.243, dc/c rms = 0.00097
+
+dc/c = (c_sun - c_model)/c_model, drho/rho likewise; s = the observed 1-sigma.
+The frequency chi2 uses BiSON's errors (0.002 to 0.3 uHz), far below any model's
+systematic error, so its size is expected; the ratios' chi2 treats neighbouring
+ratios as independent although they share modes.
+Model S against the same inversions, rms 0.1-0.95 R: dc/c 7.98e-04 (BiSON-13), 7.29e-04 (MDI); drho/rho 6.05e-03

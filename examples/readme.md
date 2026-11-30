@@ -73,6 +73,16 @@ Sample Namelists
 
 4. `Test_solar_GS_rot_gray_OPALSCV_SF2_GS98_OP_CF10` (`nml1` and `nml2`) is a solar model that includes both gravitational settling of helium and heavy elements and rotation.
 
+## Helioseismic Benchmark (subdirectory `helioseismic_benchmark`)
+
+`run_benchmark.py` runs the calibrated standard solar model (`Test_solar_GS_norot_gray_OPALSCV_SF2_GS98_OP_CF10` above) to the solar age and compares it with helioseismology, as standard-solar-model papers do. The comparisons are:
+- the convection zone's depth and the surface helium;
+- the sound speed and density against the BiSON-13 inversion (Basu et al. 2009), and the sound speed against the SOHO/MDI inversion;
+- the l = 0-3 BiSON frequencies, with a surface correction;
+- the separation ratios r01, r10 and r02.
+
+The testsuite's solar model and the model without diffusion are run for comparison. `--figure12` redraws Figure 12 of the YREC release paper (the eleven testsuite solar models) with the current code. The example's README has the results and figures.
+
 ## Starting Models (subdirectories)
 
 1. `run_from_seed_to_start` has the namelists and scripts used to generate the library of luminous, Hayashi track initial models. These examples include models with different metallicities and a wide range of masses. Note that these were all generated with a common set of physics and numerical inputs (start.nml2).  Feel free to use these as templates for other mass / metallicity combinations.

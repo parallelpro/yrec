@@ -1,0 +1,41 @@
+YREC 3fa1aaea-dirty
+Helioseismic benchmark of YREC's standard solar models
+
+  dif: testsuite SSM (core overshoot) (testsuite/Test_solarGS98_dif.inlist)
+  base: base (testsuite/Test_solarGS98_base.inlist)
+  difrot: diff. + rot. (testsuite/Test_solarGS98_difrotmixper18p4d1p0.inlist)
+  sf3: SF3 (testsuite/Test_solarGS98_SF3.inlist)
+  yaleeos: Yale EoS (testsuite/Test_solarGS98_yaleeos.inlist)
+  allard: Allard SBC (testsuite/Test_solarGS98_allard.inlist)
+  kurucz: Kurucz SBC (testsuite/Test_solarGS98_kurucz.inlist)
+  aag21: AAG21 (testsuite/Test_solarAAG21_dif.inlist)
+  m22m: M22M (testsuite/Test_solarM22M_dif.inlist)
+  fastrot: fast rot. (testsuite/Test_solarGS98_difrotmixper18p4d0p1.inlist)
+  solidrot: solid body rot. (testsuite/Test_solarGS98_difrotmixsolidper18p4d1p0.inlist)
+
+                                                     dif                base              difrot                 sf3             yaleeos              allard              kurucz               aag21                m22m             fastrot            solidrot   Sun
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+age (Gyr)                                         4.5680              4.5680              4.5680              4.5680              4.5680              4.5680              4.5680              4.5680              4.5680              4.5680              4.5680   4.568
+L/Lsun - 1                                     +1.45e-04           +2.09e-04           +1.28e-04           +2.28e-04           +3.06e-03           +1.43e-04           +2.11e-04           +4.52e-04           +2.71e-04           -2.07e-04           +1.61e-04   
+R/Rsun - 1                                     -1.71e-04           -4.85e-05           +2.55e-05           -5.62e-05           +6.66e-04           -3.26e-05           +4.78e-05           +1.43e-04           +1.86e-04           -1.26e-04           -6.18e-05   
+Teff (K)                                          5772.7              5772.4              5772.1              5772.5              5774.4              5772.3              5772.1              5772.2              5771.8              5772.0              5772.4   5772
+surface Z/X                                      0.02289             0.02292             0.02291             0.02293             0.02294             0.02292             0.02292             0.01868             0.02247             0.02274             0.02283   0.02292 (GS98)
+surface Y                                 0.2434 (-1.5s)      0.2638 (+4.4s)      0.2465 (-0.6s)      0.2643 (+4.5s)      0.2644 (+4.5s)      0.2638 (+4.4s)      0.2638 (+4.4s)      0.2350 (-3.9s)      0.2451 (-1.0s)      0.2449 (-1.0s)      0.2455 (-0.8s)   0.2485 +- 0.0035
+R_cz/R                                    0.7127 (-0.3s)     0.7268 (+13.8s)      0.7146 (+1.6s)     0.7258 (+12.8s)     0.7268 (+13.8s)     0.7267 (+13.7s)     0.7268 (+13.8s)      0.7199 (+6.9s)      0.7134 (+0.4s)      0.7143 (+1.3s)      0.7143 (+1.3s)   0.713 +- 0.001
+dc/c rms 0.1-0.95 R, BiSON-13                   8.73e-04            4.22e-03            7.74e-04            3.82e-03            4.86e-03            4.22e-03            4.25e-03            2.22e-03            8.89e-04            7.98e-04            7.62e-04   
+  max |dc/c|                                    1.99e-03            8.72e-03            1.58e-03            7.99e-03            9.41e-03            8.75e-03            8.81e-03            5.62e-03            2.19e-03            1.63e-03            1.58e-03   
+drho/rho rms 0.1-0.95 R, BiSON-13               3.24e-03            4.39e-02            7.62e-03            3.65e-02            5.27e-02            4.41e-02            4.45e-02            2.13e-02            2.59e-03            7.11e-03            7.21e-03   
+  max |drho/rho|                                7.22e-03            7.53e-02            1.17e-02            6.26e-02            1.10e-01            7.57e-02            7.64e-02            3.80e-02            5.08e-03            1.11e-02            1.11e-02   
+dc/c rms 0.1-0.95 R, MDI 1997                   8.85e-04            4.22e-03            8.10e-04            3.82e-03            4.90e-03            4.22e-03            4.25e-03            2.26e-03            9.07e-04            8.26e-04            7.94e-04   
+c vs Model S, rms                               1.19e-03            3.09e-03            8.07e-04            2.68e-03            5.78e-03            3.08e-03            3.11e-03            2.00e-03            1.12e-03            8.40e-04            8.14e-04   
+rho vs Model S, rms                             6.81e-03            4.26e-02            3.56e-03            3.52e-02            6.19e-02            4.33e-02            4.37e-02            1.69e-02            6.51e-03            3.45e-03            3.36e-03   
+
+Published GS98 standard solar models (against their own inversions):
+  Serenelli et al. 2009 (GS98): R_cz/R = 0.713, Y_s = 0.2423, dc/c rms = 0.001
+  Bahcall, Serenelli & Basu 2005, BS05(OP): R_cz/R = 0.7138, Y_s = 0.243, dc/c rms = 0.00097
+
+dc/c = (c_sun - c_model)/c_model, drho/rho likewise; s = the observed 1-sigma.
+The frequency chi2 uses BiSON's errors (0.002 to 0.3 uHz), far below any model's
+systematic error, so its size is expected; the ratios' chi2 treats neighbouring
+ratios as independent although they share modes.
+Model S against the same inversions, rms 0.1-0.95 R: dc/c 7.98e-04 (BiSON-13), 7.29e-04 (MDI); drho/rho 6.05e-03
